@@ -1,207 +1,237 @@
+import type { ReactNode } from "react";
+import Clock from "./Clock";
+
 const EMAIL = "abtidball@gmail.com";
 const GITHUB = "https://github.com/Adam-Tidball";
 const LINKEDIN = "https://www.linkedin.com/in/adam-tidball-146117202/";
 
-const OPENSPORT = [
+// ------------------------------------------------------------ small pictures
+
+/** Speed over time, with a gap. The red line is what filling it with zeros would show. */
+function GapArt() {
+  return (
+    <svg viewBox="0 0 640 400" aria-hidden="true">
+      <path className="zero" d="M262 150L274 330H398L410 118" />
+      <path className="real" d="M0 262C50 250 70 206 120 214S200 168 262 150M410 118C460 92 486 150 530 158S600 196 640 184" />
+      <circle cx="262" cy="150" r="9" />
+      <circle cx="410" cy="118" r="9" />
+      <text x="336" y="364" textAnchor="middle">Filled with zeros: wrong</text>
+      <text className="on" x="336" y="96" textAnchor="middle">Left blank: honest</text>
+    </svg>
+  );
+}
+
+function NearestArt() {
+  const dots = [[18, 22], [80, 16], [86, 78], [14, 84], [30, 62], [62, 30], [70, 60], [40, 34], [55, 88]];
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      {[[62, 30], [70, 60], [40, 34]].map(([x, y]) => (
+        <path key={x} d={`M52 48L${x} ${y}`} stroke="#fff" strokeWidth="2" />
+      ))}
+      {dots.map(([x, y]) => (
+        <circle key={`${x}${y}`} cx={x} cy={y} r="4.5" fill="#fff" opacity={[62, 70, 40].includes(x) ? 1 : 0.4} />
+      ))}
+      <circle cx="52" cy="48" r="8" fill="#ffd21f" />
+    </svg>
+  );
+}
+
+function RinkArt() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g fill="none" stroke="#141414" strokeWidth="2">
+        <rect x="12" y="32" width="76" height="36" rx="13" fill="#fff" />
+        <circle cx="50" cy="50" r="7" />
+        <path d="M50 32v36M38 32v36M62 32v36" />
+      </g>
+      <path d="M16 76L84 24" stroke="#e0301e" strokeWidth="6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function BlockArt() {
+  const px = (x: number, y: number, c: string) => <rect key={`${x}-${y}`} x={20 + x * 10} y={20 + y * 10} width="10.2" height="10.2" fill={c} />;
+  const rows = ["gggggg", "gdgggd", "dddsdd", "dsdddd", "ddddsd", "dddddd"];
+  const colour: Record<string, string> = { g: "#5fa83b", d: "#86583a", s: "#6b442b" };
+  return (
+    <svg viewBox="0 0 100 100" shapeRendering="crispEdges" aria-hidden="true">
+      {rows.flatMap((r, y) => r.split("").map((c, x) => px(x, y, colour[c])))}
+    </svg>
+  );
+}
+
+// ------------------------------------------------------------------- content
+
+type Item = { title: string; note: string; tone: string; art: ReactNode; href?: string };
+
+const projects = (base: string): Item[] => [
   {
-    title: "Getting the data in",
-    body: "I build and maintain pipelines that pull performance data from third-party APIs into one consistent form. Different sources describe the same thing in different ways, so I settle on one definition early and convert at the edge.",
+    title: "A recommender that turns every shopper into a point in space",
+    note: "UVic marketplace, team of 12. Python, PyTorch, Docker",
+    tone: "blue",
+    art: <NearestArt />,
+    href: "https://github.com/matt-lebl/uvic-marketplace",
   },
   {
-    title: "Catching what's wrong with it",
-    body: "I design automated checks for data that is missing, partial or implausible, so it gets caught before it reaches a coach. When there's a gap, the reason is given in plain language.",
+    title: "This website, after I threw out the first one",
+    note: "Built with Claude. Version one was a hockey rink that meant nothing",
+    tone: "ice",
+    art: <RinkArt />,
+    href: "https://github.com/Adam-Tidball/portfolio",
   },
   {
-    title: "Turning it into something useful",
-    body: "I develop rule-based alerts and automated summaries that people can trace and question. A person makes the decision, and the software gives them the evidence.",
+    title: "A Minecraft server for my friends, set up with AI",
+    note: "The least serious thing here",
+    tone: "sky",
+    art: <BlockArt />,
   },
   {
-    title: "Shipping it",
-    body: "I work across Python and Node.js services, SQL and NoSQL databases, and React and TypeScript interfaces. I also review code, triage issues and help take releases through to production.",
+    title: "5,000 bears, generated from one artist's drawings",
+    note: "NFTs For Charity, 2022. Founder. Never minted",
+    tone: "bear",
+    // eslint-disable-next-line @next/next/no-img-element -- images are unoptimised in the static export
+    art: <img src={`${base}/NFTs/4983.webp`} alt="" width={800} height={800} />,
+    href: "https://charitynfts.io/",
   },
 ];
 
-const AI = [
-  {
-    title: "At work, every day",
-    body: "I use Claude Code to review changes, build new features and take on whole projects. The standard for what ships stays the same: small changes, careful review, and a new test has to fail without the fix before I trust it passing.",
-  },
-  {
-    title: "This website",
-    body: "I planned and built it with Claude. The first version was an animated hockey rink. It was interactive, but it didn't mean anything, so I threw it out and started again from the content.",
-  },
-  {
-    title: "A Minecraft server",
-    body: "I used AI to set up a server for me and my friends to play on. It's the least serious thing on this page.",
-  },
+const RULES = [
+  ["Missing isn't zero", "Zero looks valid, and it's wrong. A gap should look like a gap."],
+  ["Rules decide, AI explains", "Any figure in generated text gets checked against its source."],
+  ["Twice is the same as once", "Jobs get retried. Running one again should change nothing."],
+  ["Fail first, then pass", "I don't trust a new test until I've seen it fail without the fix."],
 ];
 
-const BELIEFS = [
-  ["Missing is not the same as zero.", "Treating it as zero gives an answer that looks valid and is wrong."],
-  ["No number beats a wrong number.", "Say what's missing and why, in words the reader would use."],
-  ["Rules decide, AI explains.", "I like clear rules for deciding that something happened, and AI for helping a person interpret it. Any figure in generated text gets checked against the source."],
-  ["Running it twice should change nothing.", "Jobs get retried, so processing a record again has to give the same result."],
+const PATH = [
+  ["2024 to now", "OpenSport", "Pipelines, data checks, services and interfaces for a sports performance platform"],
+  ["2023", "BC Investment Management Corp.", "Technology co-op on the service desk"],
+  ["2022", "NFTs For Charity", "Founder. Won the PitchIt competition the same year"],
+  ["2021", "Wenco Mining Systems", "Software engineering co-op. Automated tests and message bus documentation"],
+  ["2019 to 2024", "University of Victoria", "Bachelor of Software Engineering. Data mining, AI and machine learning"],
 ];
 
-const EARLIER = [
-  { when: "2023", what: "BC Investment Management Corp.", detail: "Technology co-op. Helped people with technical and configuration problems as part of the service desk team." },
-  { when: "2022", what: "NFTs For Charity", detail: "Founder, as an entrepreneurial co-op. Generated 5,000 artworks from a local artist's components and built the project's website. The collection hasn't been minted. Won the PitchIt competition that March." },
-  { when: "2021", what: "Wenco International Mining Systems", detail: "Software engineering co-op. Tested fleet management software, wrote automated test cases and documented its message bus." },
-  { when: "2019 to 2024", what: "University of Victoria", detail: "Bachelor of Software Engineering, focused on data mining, AI and machine learning. Discussed AI safety papers every week with the AI Safety Club." },
-];
-
-const TOOLS = [
-  ["Languages", "Python, TypeScript, JavaScript, SQL"],
-  ["Services and interfaces", "FastAPI, Node.js, Express, React"],
-  ["Data", "PostgreSQL, MySQL, MongoDB, Redis"],
-  ["Cloud and delivery", "Google Cloud, Docker, Terraform, GitHub Actions"],
-  ["Testing", "pytest, Jest, Vitest, end-to-end"],
-];
+function Row({ item }: { item: Item }) {
+  const inner = (
+    <>
+      <span className={`thumb ${item.tone}`}>{item.art}</span>
+      <span>
+        <strong>{item.title}</strong>
+        <small>{item.note}</small>
+      </span>
+      {item.href && <i aria-hidden="true">↗</i>}
+    </>
+  );
+  return <li>{item.href ? <a href={item.href}>{inner}</a> : <div>{inner}</div>}</li>;
+}
 
 export default function Home({ base }: { base: string }) {
   const resume = `${base}/resumes/adam-tidball-resume.pdf`;
+  const mail = (subject: string) => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}`;
   return (
     <div className="home">
-      <header className="top">
-        <a className="name" href="#top">Adam Tidball</a>
-        <nav aria-label="Sections">
-          <a href="#work">Work</a>
-          <a href="#ai">AI</a>
-          <a href="#projects">Projects</a>
-          <a href="#contact">Contact</a>
-        </nav>
-      </header>
-
-      <main id="top">
-        <section className="hero">
-          <h1>I&apos;m a software engineer who builds things people can trust, with AI in the loop every day.</h1>
-          <div className="lead">
-            <p>
-              I work on a sports performance platform at OpenSport, from the data coming in to the screen a coach reads.
-              I use Claude Code daily to review, build and ship.
-            </p>
-            <p className="links">
-              <a href={resume}>Resume</a>
-              <a href={GITHUB}>GitHub</a>
-              <a href={LINKEDIN}>LinkedIn</a>
-            </p>
-          </div>
-        </section>
-
-        <section className="split" id="work">
-          <div className="side">
-            <h2>OpenSport</h2>
-            <p>December 2024 to present</p>
-          </div>
-          <div>
-            <p className="big">
-              My job is to make sure the numbers a coach sees are right, and that when the data isn&apos;t good enough,
-              the software says so.
-            </p>
-            <div className="pairs">
-              {OPENSPORT.map((s) => (
-                <div key={s.title}>
-                  <h3>{s.title}</h3>
-                  <p>{s.body}</p>
-                </div>
-              ))}
+      <div className="hero" id="top">
+        <header>
+          <a href="#top">Adam Tidball</a>
+          <nav aria-label="Sections">
+            <a href="#work">Work</a>
+            <a href="#ai">AI</a>
+            <a href="#about">About</a>
+            <a href="#contact">Contact</a>
+          </nav>
+        </header>
+        <Clock />
+        <div className="foot">
+          <h1>I&apos;m a software engineer. I build things that know when they&apos;re wrong.</h1>
+          <dl>
+            <div>
+              <dt>Now</dt>
+              <dd>Building a sports performance platform at OpenSport</dd>
             </div>
-          </div>
-        </section>
-
-        <section className="ai" id="ai">
-          <h2>How I work with AI</h2>
-          <div className="three">
-            {AI.map((s) => (
-              <div key={s.title}>
-                <h3>{s.title}</h3>
-                <p>{s.body}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="split">
-          <div className="side">
-            <h2>What I&apos;ve come to believe</h2>
-          </div>
-          <dl className="beliefs">
-            {BELIEFS.map(([claim, why]) => (
-              <div key={claim}>
-                <dt>{claim}</dt>
-                <dd>{why}</dd>
-              </div>
-            ))}
+            <div>
+              <dt>Every day</dt>
+              <dd>Reviewing, building and shipping with Claude Code</dd>
+            </div>
+            <div>
+              <dt>Elsewhere</dt>
+              <dd>
+                <a href={resume}>Resume</a> <a href={GITHUB}>GitHub</a> <a href={LINKEDIN}>LinkedIn</a>
+              </dd>
+            </div>
           </dl>
+        </div>
+      </div>
+
+      <main>
+        <section id="work">
+          <h2>Work</h2>
+          <div className="work">
+            <article>
+              <div className="poster">
+                <GapArt />
+              </div>
+              <h3>At OpenSport, when the data isn&apos;t good enough, the software says so</h3>
+              <p>
+                I work on the data behind a sports performance platform: bringing it in from third-party APIs, catching
+                what&apos;s missing or implausible, and building the alerts, services and screens on top. A coach makes
+                the call. My job is to make sure the number they&apos;re looking at is right.
+              </p>
+              <p className="soft">Python, TypeScript, Node.js, React, PostgreSQL, MongoDB, Google Cloud, Terraform</p>
+            </article>
+            <ul>
+              {projects(base).map((item) => (
+                <Row key={item.title} item={item} />
+              ))}
+            </ul>
+          </div>
         </section>
 
-        <section className="split" id="projects">
-          <div className="side">
-            <h2>Marketplace recommender</h2>
-            <p>University of Victoria, team of 12</p>
-            <p><a href="https://github.com/matt-lebl/uvic-marketplace">See the code</a></p>
-          </div>
-          <div>
-            <p className="big">I built the part of a campus marketplace that works out what you might want to see next.</p>
-            <figure>
-              {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimised in the static export */}
-              <img
-                src={`${base}/marketplace/recommender_flow_v2.JPG`}
-                width={1450}
-                height={607}
-                alt="A user's interaction scores are multiplied by each item's vector and added up to make one taste vector for that user"
-              />
-              <figcaption>Each user becomes a point in the same space as the items they&apos;ve interacted with.</figcaption>
-            </figure>
-            <p>
-              Every listing&apos;s description becomes a vector. A user&apos;s interactions weight those vectors
-              into a single taste vector, and the nearest listings are the recommendations. I built it in Python with
-              PyTorch, as one of several Docker services that talk over REST APIs.
-            </p>
-          </div>
-        </section>
-
-        <section className="split">
-          <div className="side">
-            <h2>Before that</h2>
-          </div>
-          <ol className="earlier">
-            {EARLIER.map((e) => (
-              <li key={e.what}>
-                <span>{e.when}</span>
-                <div>
-                  <h3>{e.what}</h3>
-                  <p>{e.detail}</p>
-                </div>
+        <section id="ai">
+          <h2>AI</h2>
+          <p className="say">
+            I use Claude Code every day at work, for reviews, new features and whole projects. It changes how fast I
+            build. It doesn&apos;t change what I&apos;m willing to ship.
+          </p>
+          <ol className="rules">
+            {RULES.map(([rule, why]) => (
+              <li key={rule}>
+                <h3>{rule}</h3>
+                <p>{why}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        <section className="split">
-          <div className="side">
-            <h2>Tools I use</h2>
+        <section id="about">
+          <h2>About</h2>
+          <div className="about">
+            <p className="say">
+              I&apos;m Adam. I live in Vancouver, I studied software engineering at UVic, and when I&apos;m not building
+              something I&apos;m playing hockey, golf or chess.
+            </p>
+            <ol className="path">
+              {PATH.map(([when, where, what]) => (
+                <li key={where}>
+                  <span>{when}</span>
+                  <div>
+                    <strong>{where}</strong>
+                    <p>{what}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
-          <dl className="tools">
-            {TOOLS.map(([kind, list]) => (
-              <div key={kind}>
-                <dt>{kind}</dt>
-                <dd>{list}</dd>
-              </div>
-            ))}
-          </dl>
         </section>
       </main>
 
       <footer id="contact">
-        <h2>Hiring, or have something to build?</h2>
+        <h2>Contact</h2>
         <a className="email" href={`mailto:${EMAIL}`}>{EMAIL}</a>
-        <p>I&apos;m in Vancouver, BC. Away from a screen I play hockey, golf and chess.</p>
-        <p className="links">
-          <a href={resume}>Resume</a>
-          <a href={GITHUB}>GitHub</a>
-          <a href={LINKEDIN}>LinkedIn</a>
-        </p>
+        <ul>
+          <li><a href={mail("Full-time role")}>Hiring for a role <i aria-hidden="true">↗</i></a></li>
+          <li><a href={mail("Freelance project")}>A freelance project <i aria-hidden="true">↗</i></a></li>
+          <li><a href={LINKEDIN}>LinkedIn <i aria-hidden="true">↗</i></a></li>
+          <li><a href={resume}>Resume <i aria-hidden="true">↗</i></a></li>
+        </ul>
       </footer>
     </div>
   );
