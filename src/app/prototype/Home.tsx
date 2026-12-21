@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Clock from "./Clock";
+import Claims from "./Claims";
 
 const EMAIL = "abtidball@gmail.com";
 const GITHUB = "https://github.com/Adam-Tidball";
@@ -139,7 +139,7 @@ export default function Home({ base }: { base: string }) {
             <a href="#contact">Contact</a>
           </nav>
         </header>
-        <Clock />
+        <Claims />
         <div className="foot">
           <h1>I&apos;m Adam, a software engineer building systems with AI that people can trust.</h1>
           <dl>
