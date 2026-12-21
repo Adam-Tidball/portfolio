@@ -141,7 +141,7 @@ export default function Home({ base }: { base: string }) {
         </header>
         <Clock />
         <div className="foot">
-          <h1>I&apos;m a software engineer. I build things that know when they&apos;re wrong.</h1>
+          <h1>I&apos;m Adam, a software engineer building systems with AI that people can trust.</h1>
           <dl>
             <div>
               <dt>Now</dt>
@@ -205,7 +205,7 @@ export default function Home({ base }: { base: string }) {
           <h2>About</h2>
           <div className="about">
             <p className="say">
-              I&apos;m Adam. I live in Vancouver, I studied software engineering at UVic, and when I&apos;m not building
+              I live in Vancouver, I studied software engineering at UVic, and when I&apos;m not building
               something I&apos;m playing hockey, golf or chess.
             </p>
             <ol className="path">

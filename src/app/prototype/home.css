@@ -36,7 +36,7 @@
 .clock canvas { position: absolute; inset: 0 0 32px; height: calc(100% - 32px); }
 .clock p { grid-row: 2; font: 500 13px/22px var(--mono); text-align: right; }
 .foot { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px clamp(24px, 5vw, 88px); align-items: end; }
-.home h1 { max-width: 17ch; font-size: clamp(33px, min(5vw, 9.4svh), 92px); font-weight: 560; line-height: 0.99; letter-spacing: -0.05em; text-wrap: balance; }
+.home h1 { max-width: 19ch; font-size: clamp(32px, min(5vw, 9.4svh), 92px); font-weight: 560; line-height: 0.99; letter-spacing: -0.05em; text-wrap: balance; }
 .foot dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; font-size: 15px; line-height: 1.4; }
 .foot dl div { border-top: 1.5px solid; padding-top: 10px; }
 .foot dt { font-weight: 650; margin-bottom: 2px; }
