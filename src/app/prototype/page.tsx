@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/archivo/wdth.css";
-import Prototype from "./Prototype";
-import "./tour.css";
+import getConfig from "next/config";
+import Home from "./Home";
+import "./home.css";
 
-// Not linked from the live homepage while the idea is being tried out.
+// Not linked from the live homepage until the content is agreed.
 export const metadata: Metadata = {
-  title: "Prototype - Adam Tidball",
+  title: "Draft - Adam Tidball",
   robots: { index: false },
 };
 
 export default function Page() {
-  return <Prototype />;
+  const { basePath } = getConfig().publicRuntimeConfig;
+  return <Home base={basePath} />;
 }
