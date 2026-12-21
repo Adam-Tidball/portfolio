@@ -3,7 +3,7 @@
  *
  * The drafts are written by hand to stand in for what a language model might
  * say. The check is real: a claim is only shown as true if the record holds
- * the same value, and a claim with nothing in the record is not shown at all.
+ * the same value, and a claim with nothing in the record is rejected.
  */
 
 /** Whole years since a month, so the claim stays right as time passes. */
@@ -41,8 +41,8 @@ export type Claim = { key: string; value: number; big?: string; draft: string };
 
 export const CLAIMS: Claim[] = [
   { key: "opensport", value: RECORD.opensport.value, draft: "Adam has spent 2 years at OpenSport." },
-  { key: "team", value: 12, draft: "Adam worked in a team of 12." },
   { key: "rank", value: 1, big: "top 1%", draft: "Adam is in the top 1% of engineers." },
+  { key: "team", value: 12, draft: "Adam worked in a team of 12." },
   { key: "coops", value: 5, draft: "Adam did 5 co-ops." },
   { key: "opensport", value: 10, draft: "Adam has spent 10 years at OpenSport." },
 ];

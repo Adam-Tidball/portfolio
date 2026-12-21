@@ -8,7 +8,7 @@ import { CLAIMS, RECORD, check } from "./record";
  *
  * A true claim is drawn from the text of its own evidence. A false one turns
  * red, falls apart and is replaced by what the record says. A claim with no
- * record at all is left out.
+ * record at all gives way to the next one.
  */
 
 const TICK = 50; // ms
@@ -244,7 +244,7 @@ export default function Claims() {
     if (!f) return;
     if (phase === "draft") f.show(claimed, "unchecked draft ");
     else if (phase === "rejected") f.reject();
-    else f.show(truth ?? "no source", entry?.evidence ?? "left out ");
+    else if (entry) f.show(truth!, entry.evidence);
   }, [phase, claimed, truth, entry]);
 
   useEffect(() => {
@@ -252,11 +252,11 @@ export default function Claims() {
     if (paused && phase === "settled") return;
     const id = setTimeout(() => {
       if (phase === "draft") go({ n, phase: ok ? "settled" : "rejected" });
-      else if (phase === "rejected") go({ n, phase: "settled" });
+      else if (phase === "rejected" && entry) go({ n, phase: "settled" });
       else go({ n: (n + 1) % CLAIMS.length, phase: "draft" });
     }, HOLD[phase]);
     return () => clearTimeout(id);
-  }, [n, phase, ok, paused]);
+  }, [n, phase, ok, entry, paused]);
 
   let status = "Checked";
   let text = entry ? `${truth} ${entry.says}. Source: ${entry.source}.` : "";
@@ -265,10 +265,7 @@ export default function Claims() {
     text = `“${claim.draft}” Checking it against my record.`;
   } else if (phase === "rejected") {
     status = "Rejected";
-    text = entry ? `My record says ${truth}.` : "Nothing in my record supports that.";
-  } else if (!entry) {
-    status = "Left out";
-    text = "If I can't back it up, it doesn't go on the page.";
+    text = `“${claim.draft}” ${entry ? `It's ${truth}.` : "There's no evidence for that."}`;
   }
 
   return (
