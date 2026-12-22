@@ -141,26 +141,23 @@ export default function Home({ base, offline }: { base: string; offline?: boolea
             <a href="#contact">Contact</a>
           </nav>
         </header>
-        <Live offline={offline} />
-        <div className="foot">
-          <h1>I&apos;m Adam, a software engineer building systems with AI that people can trust.</h1>
-          <dl>
-            <div>
-              <dt>Now</dt>
-              <dd>Building a sports performance platform at OpenSport</dd>
-            </div>
-            <div>
-              <dt>Every day</dt>
-              <dd>Reviewing, building and shipping with Claude Code</dd>
-            </div>
-            <div>
-              <dt>Elsewhere</dt>
-              <dd>
-                <a href={resume}>Resume</a> <a href={GITHUB}>GitHub{!offline && <Shipped />}</a> <a href={LINKEDIN}>LinkedIn</a>
-              </dd>
-            </div>
-          </dl>
-        </div>
+        <h1>I&apos;m Adam, a software engineer building systems with AI that people can trust.</h1>
+        <dl>
+          <div>
+            <dt>Now</dt>
+            <dd>Building a sports performance platform at OpenSport</dd>
+          </div>
+          <div>
+            <dt>Every day</dt>
+            <dd>Reviewing, building and shipping with Claude Code</dd>
+          </div>
+          <div>
+            <dt>Elsewhere</dt>
+            <dd>
+              <a href={resume}>Resume</a> <a href={GITHUB}>GitHub{!offline && <Shipped />}</a> <a href={LINKEDIN}>LinkedIn</a>
+            </dd>
+          </div>
+        </dl>
       </div>
 
       <main>
@@ -188,14 +185,17 @@ export default function Home({ base, offline }: { base: string; offline?: boolea
         </section>
 
         <section id="ai">
-          <h2>AI</h2>
-          <p className="say">
-AI agents now start more than 40% of pull requests on GitHub, up from 17% in March. I use Claude Code every day
-            too. It changes how fast I build. It doesn&apos;t change what I&apos;m willing to ship.
-          </p>
-          <p className="soft">
-            Source: <a href={OCTOVERSE}>GitHub Octoverse</a>, September 2026
-          </p>
+          <div className="band">
+            <h2>AI</h2>
+            <Live offline={offline} />
+            <p className="say">
+              I use AI every day too. It changes how fast I build. It doesn&apos;t change what I&apos;m willing to ship.
+            </p>
+            <p className="note">
+              Agents now start more than 40% of pull requests on GitHub, up from 17% in March 2026, according to{" "}
+              <a href={OCTOVERSE}>GitHub Octoverse</a>.
+            </p>
+          </div>
           <ol className="rules">
             {RULES.map(([rule, why]) => (
               <li key={rule}>

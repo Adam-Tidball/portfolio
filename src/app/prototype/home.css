@@ -25,25 +25,17 @@
 .home :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 
 /* ---------- hero ---------- */
-.hero { background: var(--hero); color: var(--hero-ink); min-height: 100svh; padding: 0 var(--pad) var(--pad); display: grid; grid-template-rows: auto 1fr auto; gap: 14px; }
+.hero { background: var(--hero); color: var(--hero-ink); min-height: 100svh; padding: 0 var(--pad) var(--pad); display: grid; grid-template-rows: auto 1fr auto; gap: clamp(20px, 3vw, 44px); }
 .hero header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 10px; font-weight: 550; }
 .hero header a { display: inline-block; padding: 10px 0; }
 .hero nav { display: flex; gap: clamp(14px, 2vw, 28px); }
 .home a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
-.live { display: grid; grid-template-rows: minmax(200px, 1fr) auto; gap: 14px; }
-.live canvas { display: block; width: 100%; height: 0; min-height: 100%; color: var(--hero-ink); font-family: var(--font-geist-sans), system-ui, sans-serif; cursor: crosshair; touch-action: pan-y; }
-.caption { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 32px; min-height: 40px; font-size: 18px; line-height: 1.4; }
-.caption .how { position: relative; flex: none; font-size: 15px; }
-.how summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
-.how p { position: absolute; z-index: 2; top: 100%; right: 0; width: min(340px, 80vw); margin-top: 8px; padding: 14px 16px; background: var(--hero-ink); color: var(--hero); }
-.home .caption a, .home .soft a { text-decoration: underline; text-underline-offset: 4px; }
-#ai .soft { margin-top: 20px; }
-.foot { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px clamp(24px, 5vw, 88px); align-items: end; }
-.home h1 { max-width: 19ch; font-size: clamp(32px, min(5vw, 9.4svh), 92px); font-weight: 560; line-height: 0.99; letter-spacing: -0.05em; text-wrap: balance; }
-.foot dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; font-size: 15px; line-height: 1.4; }
-.foot dl div { border-top: 1.5px solid; padding-top: 10px; }
-.foot dt { font-weight: 650; margin-bottom: 2px; }
-.foot dd a { display: block; width: fit-content; text-decoration: underline; text-underline-offset: 4px; padding: 1px 0; }
+/* Four lines wide, or as many as it takes to fill a phone. */
+.home h1 { align-self: center; max-width: 10.4em; font-size: min(9.3vw, 16.5svh, 230px); font-weight: 560; line-height: 0.96; letter-spacing: -0.055em; text-wrap: balance; }
+.hero dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; font-size: 15px; line-height: 1.4; }
+.hero dl div { border-top: 1.5px solid; padding-top: 10px; }
+.hero dt { font-weight: 650; margin-bottom: 2px; }
+.hero dd a { display: block; width: fit-content; text-decoration: underline; text-underline-offset: 4px; padding: 1px 0; }
 
 /* ---------- sections ---------- */
 .home main { padding: 0 var(--pad); }
@@ -78,7 +70,20 @@
 .thumb.ice { background: #cfe6f3; }
 .thumb.sky { background: #8ec8ff; }
 
-#ai .say, #about .say { margin-top: 28px; }
+/* A full-width break in the page, in the hero's colours turned inside out. */
+.band { --hero: #141414; --hero-ink: #ffd21f; --bad: #ff5a47; margin: 0 calc(-1 * var(--pad)); padding: 20px var(--pad) clamp(48px, 6vw, 88px); background: var(--hero); color: var(--hero-ink); }
+@media (prefers-color-scheme: dark) { .band { --hero: #ffd21f; --hero-ink: #141414; --bad: #c9240f; } }
+.home .band h2 { border-top: 0; padding-top: 0; }
+.live { display: grid; gap: 14px; margin-top: 28px; }
+.live canvas { display: block; width: 100%; height: clamp(260px, 21vw, 420px); color: var(--hero-ink); font-family: var(--font-geist-sans), system-ui, sans-serif; cursor: crosshair; touch-action: pan-y; }
+.caption { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 32px; min-height: 40px; font-size: 18px; line-height: 1.4; }
+.caption .how { position: relative; flex: none; font-size: 15px; }
+.how summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.how p { position: absolute; z-index: 2; top: 100%; right: 0; width: min(340px, 80vw); margin-top: 8px; padding: 14px 16px; background: var(--hero-ink); color: var(--hero); }
+.home :is(.caption, .note) a { text-decoration: underline; text-underline-offset: 4px; }
+.band .say { margin-top: clamp(56px, 7vw, 110px); }
+.band .note { margin-top: 24px; font-size: 15px; }
+#about .say { margin-top: 28px; }
 .home .rules { margin-top: clamp(48px, 6vw, 88px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px clamp(18px, 2vw, 32px); }
 .rules li { border-top: 1px solid var(--rule); padding-top: 14px; }
 .rules h3 { font-size: 22px; }
@@ -101,12 +106,13 @@
 .home footer li a { display: flex; justify-content: space-between; border-top: 1.5px solid; padding: 12px 0; font-size: 18px; font-weight: 550; }
 
 @media (max-width: 900px) {
-  .foot, .work, .about { grid-template-columns: minmax(0, 1fr); }
+  .work, .about { grid-template-columns: minmax(0, 1fr); }
   .home .path { margin-top: 0; }
   .home .rules, .home footer ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
-  .foot dl { font-size: 14px; gap: 12px; }
+  .home h1 { font-size: min(15vw, 8.4svh); }
+  .hero dl { font-size: 14px; gap: 12px; }
   .home .rules { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .how p { right: auto; left: 0; }
   .caption { display: grid; min-height: 72px; font-size: 16px; align-content: start; }
