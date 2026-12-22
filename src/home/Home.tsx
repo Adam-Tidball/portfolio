@@ -9,20 +9,6 @@ const LINKEDIN = "https://www.linkedin.com/in/adam-tidball-146117202/";
 
 // ------------------------------------------------------------ small pictures
 
-/** Speed over time, with a gap. The red line is what filling it with zeros would show. */
-function GapArt() {
-  return (
-    <svg viewBox="0 0 640 400" aria-hidden="true">
-      <path className="zero" d="M262 150L274 330H398L410 118" />
-      <path className="real" d="M0 262C50 250 70 206 120 214S200 168 262 150M410 118C460 92 486 150 530 158S600 196 640 184" />
-      <circle cx="262" cy="150" r="9" />
-      <circle cx="410" cy="118" r="9" />
-      <text x="336" y="364" textAnchor="middle">Filled with zeros: wrong</text>
-      <text className="on" x="336" y="96" textAnchor="middle">Left blank: honest</text>
-    </svg>
-  );
-}
-
 function NearestArt() {
   const dots = [[18, 22], [80, 16], [86, 78], [14, 84], [30, 62], [62, 30], [70, 60], [40, 34], [55, 88]];
   return (
@@ -91,18 +77,18 @@ const PATH = [
   ["2019 to 2024", "University of Victoria", "Bachelor of Software Engineering. Data mining, AI and machine learning"],
 ];
 
-function Project({ item }: { item: Item }) {
+function Row({ item }: { item: Item }) {
   const inner = (
     <>
       <span className={`thumb ${item.tone}`}>{item.art}</span>
-      <strong>
-        {item.title}
-        {item.href && <i aria-hidden="true"> ↗</i>}
-      </strong>
-      <small>{item.note}</small>
+      <span>
+        <strong>{item.title}</strong>
+        <small>{item.note}</small>
+      </span>
+      {item.href && <i aria-hidden="true">↗</i>}
     </>
   );
-  return <li>{item.href ? <a href={item.href}>{inner}</a> : inner}</li>;
+  return <li>{item.href ? <a href={item.href}>{inner}</a> : <div>{inner}</div>}</li>;
 }
 
 export default function Home({ base, offline }: { base: string; offline?: boolean }) {
@@ -148,11 +134,12 @@ export default function Home({ base, offline }: { base: string; offline?: boolea
       <main>
         <section id="work">
           <h2>Work</h2>
-          <article className="lead">
-            <div className="poster">
-              <GapArt />
-            </div>
-            <div>
+          <div className="work">
+            <article>
+              <a className="poster" href="https://www.opensport.io/">
+                {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimised in the static export */}
+                <img src={`${base}/opensport/phone.webp`} alt="The OpenSport app on a phone, explaining why it raised a sprint recovery alert" width={800} height={1224} />
+              </a>
               <h3>At OpenSport, when the data isn&apos;t good enough, the software says so</h3>
               <p>
                 I work on the data behind a sports performance platform: bringing it in from third-party APIs, catching
@@ -160,14 +147,16 @@ export default function Home({ base, offline }: { base: string; offline?: boolea
                 the call. My job is to make sure the number they&apos;re looking at is right.
               </p>
               <p className="soft">Python, TypeScript, Node.js, React, PostgreSQL, MongoDB, Google Cloud, Terraform</p>
+            </article>
+            <div>
+              <h3 className="label">Projects</h3>
+              <ul>
+                {projects(base).map((item) => (
+                  <Row key={item.title} item={item} />
+                ))}
+              </ul>
             </div>
-          </article>
-          <h3 className="label">Projects</h3>
-          <ul className="projects">
-            {projects(base).map((item) => (
-              <Project key={item.title} item={item} />
-            ))}
-          </ul>
+          </div>
         </section>
 
         <section id="ai" className="band">
