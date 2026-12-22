@@ -6,20 +6,20 @@
 #     request can make it read the token, a file or the network.
 #   - "@" is replaced in that text, because Claude Code loads "@path" as a file even with no tools.
 #   - The job that holds the token cannot write to GitHub. The job that posts never has the token.
-#   - pull_request_target runs this file from main, so a pull request cannot change it. Never
-#     check out or run the pull request's code here.
-#   - The token is a secret of the "review" environment, which only main may use.
+#   - The pull request's code is never checked out or run here.
+#   - The trigger is pull_request, which gives forks no secrets. Anyone who can push a branch
+#     could still edit this file to read the token, so give write access only to people you trust.
+#     GitHub blocks the alternative, pull_request_target, in public repositories by default.
 #
 # To use this in another repository:
 #   1. Copy this file to .github/workflows/review.yml.
-#   2. In Settings > Environments, create "review" and allow only the branch main to deploy to it.
-#   3. Run `claude setup-token` and save the token in that environment, not as a repository
-#      secret, as CLAUDE_CODE_OAUTH_TOKEN. It uses your Claude plan and lasts a year.
-#   4. Optional: add a REVIEW.md with what matters in that repository.
+#   2. Run `claude setup-token` and save the token as an Actions secret named
+#      CLAUDE_CODE_OAUTH_TOKEN. It uses your Claude plan and lasts a year.
+#   3. Optional: add a REVIEW.md with what matters in that repository.
 name: Review
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review, labeled]
 
 permissions: {}
@@ -37,7 +37,6 @@ jobs:
       (github.event.action != 'labeled' || github.event.label.name == 'review')
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: review
     permissions:
       contents: read
       pull-requests: read
@@ -111,7 +110,7 @@ jobs:
             check by hand.
         run: |
           if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
-            echo "::warning::No review ran. Add CLAUDE_CODE_OAUTH_TOKEN to the review environment to turn reviews on."
+            echo "::warning::No review ran. Add the CLAUDE_CODE_OAUTH_TOKEN secret to turn reviews on."
             exit 0
           fi
           input=$PWD/prompt.txt
