@@ -42,7 +42,7 @@ type Item = { title: string; note: string; tone: string; art: ReactNode; href?: 
 const PROJECTS: Item[] = [
   {
     title: "A recommender that turns every shopper into a point in space",
-    note: "My part: the PyTorch text embeddings behind its recommendations and search, and tests for both. UVic marketplace, team of 12",
+    note: "I owned the design and built its PyTorch text embeddings, on a recommender team of three. UVic marketplace, 12 people in all",
     tone: "blue",
     art: <NearestArt />,
     href: "https://github.com/matt-lebl/uvic-marketplace",
