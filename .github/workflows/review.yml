@@ -66,6 +66,7 @@ jobs:
             # Number each line as it is in the new file, so that comments land on the right line.
             jq -r .patch <<< "$file" | awk '
               /^@@/ { split($3, at, /[+,]/); n = at[2]; print; next }
+              /^\\/ { next }
               /^-/  { print "      " $0; next }
                     { printf "%5d %s\n", n++, $0 }'
           done < files.jsonl >> pr.txt
