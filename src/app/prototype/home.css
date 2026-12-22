@@ -30,8 +30,11 @@
 .hero header a { display: inline-block; padding: 10px 0; }
 .hero nav { display: flex; gap: clamp(14px, 2vw, 28px); }
 .home a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
-/* Four lines wide, or as many as it takes to fill a phone. */
-.home h1 { align-self: center; max-width: 10.4em; font-size: min(9.3vw, 16.5svh, 230px); font-weight: 560; line-height: 0.96; letter-spacing: -0.055em; text-wrap: balance; }
+.hello { align-self: center; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(12px, 2vw, 40px); }
+.home h1 { display: contents; font-weight: 560; }
+.name { font-size: min(17.6vw, 40svh); line-height: 0.95; letter-spacing: -0.065em; margin-left: -0.05em; white-space: nowrap; align-self: end; }
+.what { grid-column: 1 / -1; grid-row: 2; margin-top: clamp(20px, 3vw, 44px); max-width: 25ch; font-size: clamp(25px, min(3.5vw, 6svh), 64px); line-height: 1.08; letter-spacing: -0.04em; text-wrap: balance; }
+.wave { grid-column: 2; grid-row: 1; align-self: end; display: block; width: 100%; height: min(27vw, 46svh); color: var(--hero-ink); touch-action: pan-y; }
 .hero dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; font-size: 15px; line-height: 1.4; }
 .hero dl div { border-top: 1.5px solid; padding-top: 10px; }
 .hero dt { font-weight: 650; margin-bottom: 2px; }
@@ -45,8 +48,15 @@
 .say { max-width: 25ch; font-size: clamp(27px, 3.7vw, 60px); font-weight: 520; line-height: 1.08; letter-spacing: -0.042em; text-wrap: pretty; }
 .soft { color: var(--soft); font-size: 15px; }
 
-.work { margin-top: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px clamp(24px, 3vw, 48px); align-items: start; }
-.poster { background: #141414; color: #fff; border-radius: 6px; overflow: hidden; aspect-ratio: 5 / 4; display: grid; align-items: center; }
+.lead { margin-top: 24px; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 24px clamp(24px, 3.4vw, 56px); align-items: end; }
+.home .label { margin-top: clamp(64px, 7vw, 112px); font-size: 16px; font-weight: 650; letter-spacing: 0; }
+.home .projects { margin-top: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(18px, 2vw, 32px); }
+.projects a { display: block; }
+.projects .thumb { display: block; aspect-ratio: 4 / 3; }
+.projects strong { display: block; margin: 16px 0 6px; font-size: clamp(20px, 1.75vw, 27px); font-weight: 560; line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }
+.home .projects a:hover { text-decoration: none; }
+.projects a:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.poster { background: #141414; color: #fff; border-radius: 6px; overflow: hidden; aspect-ratio: 16 / 10; display: grid; align-items: center; }
 .poster svg { display: block; width: 100%; }
 .poster path { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
 .poster .real { stroke: #ffd21f; }
@@ -54,25 +64,19 @@
 .poster circle { fill: #ffd21f; }
 .poster text { fill: #ff8576; font-size: 19px; font-weight: 500; }
 .poster .on { fill: #ffd21f; }
-.work article h3 { margin-top: 20px; font-size: clamp(25px, 2.5vw, 38px); }
-.work article p { margin-top: 12px; max-width: 60ch; }
-.work li { border-top: 1px solid var(--rule); }
-.work li:last-child { border-bottom: 1px solid var(--rule); }
-.work li > * { display: grid; grid-template-columns: clamp(84px, 8.4vw, 124px) minmax(0, 1fr) auto; gap: clamp(14px, 1.6vw, 24px); align-items: center; padding: 16px 0; }
-.work li a:hover { text-decoration: none; }
-.work li a:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.work li strong { display: block; font-size: clamp(19px, 1.65vw, 25px); font-weight: 560; line-height: 1.16; letter-spacing: -0.028em; margin-bottom: 6px; text-wrap: balance; }
-.work li i { font-size: 20px; align-self: start; }
-.thumb { aspect-ratio: 1; border-radius: 5px; overflow: hidden; }
+.lead h3 { font-size: clamp(28px, 3vw, 48px); }
+.lead p { margin-top: 16px; max-width: 60ch; }
+.thumb { display: block; aspect-ratio: 1; border-radius: 5px; overflow: hidden; }
 .thumb :is(svg, img) { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.work li a:hover .thumb :is(svg, img) { transform: scale(1.07); }
+.projects a:hover .thumb :is(svg, img) { transform: scale(1.07); }
 .thumb.blue { background: #1c49d8; }
 .thumb.ice { background: #cfe6f3; }
 .thumb.sky { background: #8ec8ff; }
+.thumb.green { background: #2f8f4e; }
+.thumb.board { background: #f0d9b5; }
 
-/* A full-width break in the page, in the hero's colours turned inside out. */
-.band { --hero: #141414; --hero-ink: #ffd21f; --bad: #ff5a47; margin: 0 calc(-1 * var(--pad)); padding: 20px var(--pad) clamp(48px, 6vw, 88px); background: var(--hero); color: var(--hero-ink); }
-@media (prefers-color-scheme: dark) { .band { --hero: #ffd21f; --hero-ink: #141414; --bad: #c9240f; } }
+/* A full-width break in the page: always yellow, day or night. */
+.home .band { --hero: #ffd21f; --hero-ink: #141414; --bad: #c9240f; margin: clamp(72px, 9vw, 136px) calc(-1 * var(--pad)) 0; padding: 20px var(--pad) clamp(56px, 7vw, 104px); background: var(--hero); color: var(--hero-ink); }
 .home .band h2 { border-top: 0; padding-top: 0; }
 .live { display: grid; gap: 14px; margin-top: 28px; }
 .live canvas { display: block; width: 100%; height: clamp(260px, 21vw, 420px); color: var(--hero-ink); font-family: var(--font-geist-sans), system-ui, sans-serif; cursor: crosshair; touch-action: pan-y; }
@@ -80,22 +84,26 @@
 .caption .how { position: relative; flex: none; font-size: 15px; }
 .how summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .how p { position: absolute; z-index: 2; top: 100%; right: 0; width: min(340px, 80vw); margin-top: 8px; padding: 14px 16px; background: var(--hero-ink); color: var(--hero); }
-.home :is(.caption, .note) a { text-decoration: underline; text-underline-offset: 4px; }
-.band .say { margin-top: clamp(56px, 7vw, 110px); }
-.band .note { margin-top: 24px; font-size: 15px; }
-#about .say { margin-top: 28px; }
+.home .caption a { text-decoration: underline; text-underline-offset: 4px; }
+.band .say { margin-top: clamp(48px, 6vw, 96px); max-width: 19ch; font-size: clamp(38px, 6.4vw, 116px); line-height: 1; letter-spacing: -0.052em; text-wrap: balance; }
 .home .rules { margin-top: clamp(48px, 6vw, 88px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px clamp(18px, 2vw, 32px); }
-.rules li { border-top: 1px solid var(--rule); padding-top: 14px; }
+.rules li { border-top: 1.5px solid; padding-top: 14px; }
 .rules h3 { font-size: 22px; }
-.rules p { margin-top: 8px; color: var(--soft); }
+.rules p { margin-top: 8px; }
 
-.about { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px clamp(24px, 5vw, 88px); }
-.home .path { margin-top: 28px; }
-.path li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--rule); }
-.path li:first-child { border-top: 0; padding-top: 4px; }
-.path strong { font-weight: 600; }
-.path :is(span, p) { color: var(--soft); font-size: 15px; }
-.path span { line-height: 24px; }
+.about { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px clamp(24px, 5vw, 88px); align-items: center; }
+.off { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 20px); }
+.off strong { display: block; margin-top: 10px; font-weight: 600; }
+.home .path { margin-top: 16px; }
+.path li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 8px clamp(18px, 2vw, 32px); align-items: center; padding: 16px 0; border-top: 1px solid var(--rule); }
+.path strong { font-size: 19px; font-weight: 600; letter-spacing: -0.015em; }
+.path p { color: var(--soft); font-size: 15px; }
+/* Every bar is drawn to scale, with a line at the start of each year. */
+.track { position: relative; height: 58px; background: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 12.5%); }
+.bar { position: absolute; top: 4px; height: 26px; border-radius: 4px; background: var(--ink); }
+.bar.now { background: #ffd21f; border-radius: 4px 0 0 4px; }
+.track small { position: absolute; bottom: 0; white-space: nowrap; }
+.years { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin-left: calc((100% - clamp(18px, 2vw, 32px)) / 3.4 + clamp(18px, 2vw, 32px)); border-top: 1px solid var(--rule); padding-top: 8px; font-size: 15px; color: var(--soft); }
 
 .home footer { margin-top: clamp(80px, 10vw, 150px); background: var(--hero); color: var(--hero-ink); padding: 0 var(--pad) clamp(28px, 4vw, 56px); }
 .home footer h2 { border-top: 0; padding-top: 20px; }
@@ -106,16 +114,20 @@
 .home footer li a { display: flex; justify-content: space-between; border-top: 1.5px solid; padding: 12px 0; font-size: 18px; font-weight: 550; }
 
 @media (max-width: 900px) {
-  .work, .about { grid-template-columns: minmax(0, 1fr); }
-  .home .path { margin-top: 0; }
+  .lead, .about { grid-template-columns: minmax(0, 1fr); }
   .home .rules, .home footer ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
-  .home h1 { font-size: min(15vw, 8.4svh); }
+  .hello { grid-template-columns: minmax(0, 1fr); }
+  .wave { grid-column: 1; grid-row: 1; width: 62vw; height: min(58vw, 30svh); margin-bottom: 16px; }
+  .name { grid-row: 2; font-size: 22.4vw; }
+  .what { grid-row: 3; margin-top: 14px; }
+  .home .projects { grid-template-columns: minmax(0, 1fr); }
+  .path li { grid-template-columns: minmax(0, 1fr); }
+  .years { margin-left: 0; font-size: 12px; }
   .hero dl { font-size: 14px; gap: 12px; }
   .home .rules { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .how p { right: auto; left: 0; }
   .caption { display: grid; min-height: 72px; font-size: 16px; align-content: start; }
-  .path li { grid-template-columns: 92px minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .thumb :is(svg, img) { transition: none; } }

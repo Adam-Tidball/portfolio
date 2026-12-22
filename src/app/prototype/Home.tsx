@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
-import Live from "./Live";
+import Counter from "./Counter";
 import Shipped from "./Shipped";
+import Wave from "./Wave";
 
 const EMAIL = "abtidball@gmail.com";
 const GITHUB = "https://github.com/Adam-Tidball";
-const OCTOVERSE =
-  "https://blog.github.com/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/";
 const LINKEDIN = "https://www.linkedin.com/in/adam-tidball-146117202/";
 
 // ------------------------------------------------------------ small pictures
@@ -42,12 +41,41 @@ function NearestArt() {
 function RinkArt() {
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
-      <g fill="none" stroke="#141414" strokeWidth="2">
-        <rect x="12" y="32" width="76" height="36" rx="13" fill="#fff" />
-        <circle cx="50" cy="50" r="7" />
-        <path d="M50 32v36M38 32v36M62 32v36" />
+      <g fill="none" stroke="#1c49d8" strokeWidth="2.5">
+        <circle cx="50" cy="50" r="27" stroke="#e0301e" />
+        <path d="M50 0v100" stroke="#e0301e" />
+        <path d="M6 0v100M94 0v100" strokeWidth="5" />
       </g>
-      <path d="M16 76L84 24" stroke="#e0301e" strokeWidth="6" strokeLinecap="round" />
+      <ellipse cx="50" cy="53" rx="13" ry="7" fill="#141414" />
+      <ellipse cx="50" cy="48" rx="13" ry="7" fill="#3a3a3a" />
+    </svg>
+  );
+}
+
+function GolfArt() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <ellipse cx="50" cy="80" rx="42" ry="13" fill="#7fce63" />
+      <ellipse cx="60" cy="78" rx="6" ry="2.2" fill="#141414" />
+      <path d="M60 78V18" stroke="#fff" strokeWidth="2.5" />
+      <path d="M60 18L30 28L60 39Z" fill="#ffd21f" />
+      <circle cx="33" cy="80" r="4" fill="#fff" />
+    </svg>
+  );
+}
+
+function ChessArt() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      {[0, 1, 2, 3].flatMap((y) =>
+        [0, 1, 2, 3].map((x) => (x + y) % 2 === 1 && <rect key={`${x}${y}`} x={x * 25} y={y * 25} width="25.2" height="25.2" fill="#b9855a" />),
+      )}
+      <g fill="#141414">
+        <circle cx="50" cy="32" r="11" />
+        <path d="M43 40H57L63 70H37Z" />
+        <rect x="38" y="41" width="24" height="5" rx="2.5" />
+        <rect x="30" y="68" width="40" height="10" rx="3" />
+      </g>
     </svg>
   );
 }
@@ -76,13 +104,6 @@ const projects = (base: string): Item[] => [
     href: "https://github.com/matt-lebl/uvic-marketplace",
   },
   {
-    title: "This website, after I threw out the first one",
-    note: "Built with Claude. Version one was a hockey rink that meant nothing",
-    tone: "ice",
-    art: <RinkArt />,
-    href: "https://github.com/Adam-Tidball/portfolio",
-  },
-  {
     title: "A Minecraft server for my friends, set up with AI",
     note: "The least serious thing here",
     tone: "sky",
@@ -104,26 +125,36 @@ const RULES = [
   ["Fail first, then pass", "I don't trust a new test until I've seen it fail without the fix."],
 ];
 
-const PATH = [
-  ["2024 to now", "OpenSport", "Pipelines, data checks, services and interfaces for a sports performance platform"],
-  ["2023", "BC Investment Management Corp.", "Technology co-op on the service desk"],
-  ["2022", "NFTs For Charity", "Founder. Won the PitchIt competition the same year"],
-  ["2021", "Wenco Mining Systems", "Software engineering co-op. Automated tests and message bus documentation"],
-  ["2019 to 2024", "University of Victoria", "Bachelor of Software Engineering. Data mining, AI and machine learning"],
+/** Where, what, dates in words, then start and end as years. No end means it's still going. */
+const PATH: [string, string, string, number, number?][] = [
+  ["OpenSport", "Pipelines, data checks, services and interfaces", "Dec 2024 to now", 2024.92],
+  ["BC Investment Management Corp.", "Technology co-op", "Jan to Apr 2023", 2023, 2023.33],
+  ["NFTs For Charity", "Founder. Won the PitchIt competition", "May to Aug 2022", 2022.33, 2022.67],
+  ["Wenco Mining Systems", "Software engineering co-op", "May to Dec 2021", 2021.33, 2022],
+  ["University of Victoria", "Bachelor of Software Engineering", "Sept 2019 to Aug 2024", 2019.67, 2024.67],
+];
+const FIRST = 2019;
+const LAST = 2027;
+const across = (year: number) => `${((year - FIRST) / (LAST - FIRST)) * 100}%`;
+
+const OFF_HOURS: [string, string, ReactNode][] = [
+  ["Hockey", "ice", <RinkArt key="a" />],
+  ["Golf", "green", <GolfArt key="a" />],
+  ["Chess", "board", <ChessArt key="a" />],
 ];
 
-function Row({ item }: { item: Item }) {
+function Project({ item }: { item: Item }) {
   const inner = (
     <>
       <span className={`thumb ${item.tone}`}>{item.art}</span>
-      <span>
-        <strong>{item.title}</strong>
-        <small>{item.note}</small>
-      </span>
-      {item.href && <i aria-hidden="true">↗</i>}
+      <strong>
+        {item.title}
+        {item.href && <i aria-hidden="true"> ↗</i>}
+      </strong>
+      <small>{item.note}</small>
     </>
   );
-  return <li>{item.href ? <a href={item.href}>{inner}</a> : <div>{inner}</div>}</li>;
+  return <li>{item.href ? <a href={item.href}>{inner}</a> : inner}</li>;
 }
 
 export default function Home({ base, offline }: { base: string; offline?: boolean }) {
@@ -141,7 +172,13 @@ export default function Home({ base, offline }: { base: string; offline?: boolea
             <a href="#contact">Contact</a>
           </nav>
         </header>
-        <h1>I&apos;m Adam, a software engineer building systems with AI that people can trust.</h1>
+        <div className="hello">
+          <h1>
+            <span className="name">I&apos;m Adam</span>{" "}
+            <span className="what">A software engineer building systems with AI that people can trust.</span>
+          </h1>
+          <Wave />
+        </div>
         <dl>
           <div>
             <dt>Now</dt>
@@ -163,11 +200,11 @@ export default function Home({ base, offline }: { base: string; offline?: boolea
       <main>
         <section id="work">
           <h2>Work</h2>
-          <div className="work">
-            <article>
-              <div className="poster">
-                <GapArt />
-              </div>
+          <article className="lead">
+            <div className="poster">
+              <GapArt />
+            </div>
+            <div>
               <h3>At OpenSport, when the data isn&apos;t good enough, the software says so</h3>
               <p>
                 I work on the data behind a sports performance platform: bringing it in from third-party APIs, catching
@@ -175,27 +212,20 @@ export default function Home({ base, offline }: { base: string; offline?: boolea
                 the call. My job is to make sure the number they&apos;re looking at is right.
               </p>
               <p className="soft">Python, TypeScript, Node.js, React, PostgreSQL, MongoDB, Google Cloud, Terraform</p>
-            </article>
-            <ul>
-              {projects(base).map((item) => (
-                <Row key={item.title} item={item} />
-              ))}
-            </ul>
-          </div>
+            </div>
+          </article>
+          <h3 className="label">Projects</h3>
+          <ul className="projects">
+            {projects(base).map((item) => (
+              <Project key={item.title} item={item} />
+            ))}
+          </ul>
         </section>
 
-        <section id="ai">
-          <div className="band">
-            <h2>AI</h2>
-            <Live offline={offline} />
-            <p className="say">
-              I use AI every day too. It changes how fast I build. It doesn&apos;t change what I&apos;m willing to ship.
-            </p>
-            <p className="note">
-              Agents now start more than 40% of pull requests on GitHub, up from 17% in March 2026, according to{" "}
-              <a href={OCTOVERSE}>GitHub Octoverse</a>.
-            </p>
-          </div>
+        <section id="ai" className="band">
+          <h2>AI</h2>
+          <Counter offline={offline} />
+          <p className="say">Anyone can ship code with AI now. My job is making sure it&apos;s right.</p>
           <ol className="rules">
             {RULES.map(([rule, why]) => (
               <li key={rule}>
@@ -209,21 +239,35 @@ export default function Home({ base, offline }: { base: string; offline?: boolea
         <section id="about">
           <h2>About</h2>
           <div className="about">
-            <p className="say">
-              I live in Vancouver, I studied software engineering at UVic, and when I&apos;m not building
-              something I&apos;m playing hockey, golf or chess.
-            </p>
-            <ol className="path">
-              {PATH.map(([when, where, what]) => (
-                <li key={where}>
-                  <span>{when}</span>
-                  <div>
-                    <strong>{where}</strong>
-                    <p>{what}</p>
-                  </div>
+            <p className="say">I live in Vancouver. When I&apos;m not building something, I&apos;m playing one of these.</p>
+            <ul className="off">
+              {OFF_HOURS.map(([name, tone, art]) => (
+                <li key={name}>
+                  <span className={`thumb ${tone}`}>{art}</span>
+                  <strong>{name}</strong>
                 </li>
               ))}
-            </ol>
+            </ul>
+          </div>
+          <h3 className="label">How I got here</h3>
+          <ol className="path">
+            {PATH.map(([where, what, when, from, to]) => (
+              <li key={where}>
+                <div>
+                  <strong>{where}</strong>
+                  <p>{what}</p>
+                </div>
+                <div className="track">
+                  <span className={to ? "bar" : "bar now"} style={{ left: across(from), right: to ? `calc(100% - ${across(to)})` : 0 }} />
+                  <small style={from < 2024 ? { left: across(from) } : { right: 0 }}>{when}</small>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="years" aria-hidden="true">
+            {Array.from({ length: LAST - FIRST }, (_, i) => (
+              <span key={i}>{FIRST + i}</span>
+            ))}
           </div>
         </section>
       </main>

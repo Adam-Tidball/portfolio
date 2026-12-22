@@ -1,26 +1,31 @@
-"use client";
-
-import { useEffect, useRef } from "react";
-import { MEASURED, PROOF, at, countAgents } from "./agents";
-
-/**
- * AI-written pull requests merged with no review, in huge letters made from the
- * names of the agents that wrote them. Running a cursor through it knocks
- * letters out, and they repair themselves.
- */
-
 const TICK = 50; // ms
 const GLYPHS = "abcdefghijklmnopqrstuvwxyz";
 
-/** Narrow screens split the text over two lines, at its last space. */
-type Big = { wide: string; narrow: string };
+/** Paints a solid shape. Whatever it covers gets filled with letters. */
+export type Paint = (m: CanvasRenderingContext2D, width: number, height: number) => void;
 
-type Field = {
-  show: (big: Big) => void;
+type Options = {
+  paint: Paint;
+  /** The letters to fill it with, in order. Lower case, no spaces. */
+  words: string;
+  /** Letter size for a canvas this wide. */
+  cell: (width: number) => [number, number];
+  /** Share of changed letters that switch on each tick. Higher is crisper. */
+  speed: number;
+  /** Never animate. */
+  still: boolean;
+};
+
+export type Field = {
+  show: (paint: Paint) => void;
   stop: () => void;
 };
 
-function startField(canvas: HTMLCanvasElement, still: boolean, big: Big): Field {
+/**
+ * A big shape drawn out of tiny letters. Running a cursor through it knocks
+ * letters out, and they repair themselves.
+ */
+export function startField(canvas: HTMLCanvasElement, { paint, words, cell: cellFor, speed, still }: Options): Field {
   const ctx = canvas.getContext("2d")!;
   const css = getComputedStyle(canvas);
   let CW = 7; // cell size, smaller on narrow screens so the big letters stay readable
@@ -34,34 +39,13 @@ function startField(canvas: HTMLCanvasElement, still: boolean, big: Big): Field 
   let bad = want; // 0 good, 1 red, 2 dropped
   let until = new Float64Array(0); // when a cell's current state ends
 
-  /** Which cells fall inside the big text. */
-  function mask({ wide, narrow }: Big) {
-    const text = cols * CW < 620 ? narrow : wide;
+  /** Which cells the shape covers. */
+  function mask() {
     const c = document.createElement("canvas");
     c.width = cols * CW;
     c.height = rows * CH;
     const m = c.getContext("2d", { willReadFrequently: true })!;
-    const cut = text.lastIndexOf(" ");
-    const lines = text === narrow && cut > 0 ? [text.slice(0, cut), text.slice(cut + 1)] : [text];
-    const slot = c.height / lines.length;
-    lines.forEach((l, i) => {
-      // Each line grows until it fills the width or its share of the height.
-      // Digits all get the same width, so nothing shifts as the number counts up.
-      m.font = `700 100px ${css.fontFamily}`;
-      const zero = m.measureText("0").width;
-      const wide = (ch: string) => (/\d/.test(ch) ? zero : m.measureText(ch).width);
-      const box = m.measureText("0,");
-      const total = l.split("").reduce((w, ch) => w + wide(ch), 0);
-      const scale = Math.min(c.width / total, (slot * 0.94) / (box.actualBoundingBoxAscent + box.actualBoundingBoxDescent));
-      const y = slot * i + (slot - (box.actualBoundingBoxAscent + box.actualBoundingBoxDescent) * scale) / 2;
-      m.setTransform(scale, 0, 0, scale, 0, y + box.actualBoundingBoxAscent * scale);
-      m.textAlign = "center";
-      let x = 0;
-      for (const ch of l) {
-        m.fillText(ch, x + wide(ch) / 2, 0);
-        x += wide(ch);
-      }
-    });
+    paint(m, c.width, c.height);
     const px = m.getImageData(0, 0, c.width, c.height).data;
     const out = new Uint8Array(cols * rows);
     for (let r = 0; r < rows; r++)
@@ -95,7 +79,7 @@ function startField(canvas: HTMLCanvasElement, still: boolean, big: Big): Field 
     const r = (i - q) / cols;
     ctx.clearRect(q * CW, r * CH, CW, CH);
     if (!lit[i] || bad[i] === 2) return;
-    const g = GLYPHS.indexOf(WORDS[(q + r * 17) % WORDS.length]);
+    const g = GLYPHS.indexOf(words[(q + r * 17) % words.length]);
     ctx.drawImage(atlas, g * CW * dpr, bad[i] * CH * dpr, CW * dpr, CH * dpr, q * CW, r * CH, CW, CH);
   }
 
@@ -120,7 +104,7 @@ function startField(canvas: HTMLCanvasElement, still: boolean, big: Big): Field 
         until[i] = t + 250 + Math.random() * 500;
         dirty = true;
       }
-      if (lit[i] !== want[i] && Math.random() < 0.35) {
+      if (lit[i] !== want[i] && Math.random() < speed) {
         lit[i] = want[i];
         dirty = true;
       }
@@ -136,13 +120,13 @@ function startField(canvas: HTMLCanvasElement, still: boolean, big: Big): Field 
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
-    [CW, CH] = w < 620 ? [5, 8] : [7, 11];
+    [CW, CH] = cellFor(w);
     cols = Math.floor(w / CW);
     rows = Math.floor(h / CH);
     bad = new Uint8Array(cols * rows);
     until = new Float64Array(cols * rows);
     drawAtlas();
-    want = mask(big);
+    want = mask();
     lit = want.slice();
     for (let i = 0; i < lit.length; i++) cell(i);
   }
@@ -178,9 +162,9 @@ function startField(canvas: HTMLCanvasElement, still: boolean, big: Big): Field 
 
   return {
     show(next) {
-      big = next;
+      paint = next;
       if (still) resize();
-      else if (visible) want = mask(big);
+      else if (visible) want = mask();
     },
     stop() {
       cancelAnimationFrame(frame);
@@ -193,70 +177,3 @@ function startField(canvas: HTMLCanvasElement, still: boolean, big: Big): Field 
   };
 }
 
-const WORDS = "claudecodexcursorcopilot";
-const bigFor = (n: number): Big => {
-  const wide = n.toLocaleString("en-CA");
-  return { wide, narrow: wide.replace(/,(\d+)$/, ", $1") };
-};
-
-/** `offline` carries on from the measured total, for previews that can't reach GitHub. */
-export default function Live({ offline = false }: { offline?: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = ref.current!;
-    const css = getComputedStyle(canvas);
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let total = MEASURED;
-    let field: Field | undefined;
-    let timer: ReturnType<typeof setInterval> | undefined;
-    let gone = false;
-    const now = () => bigFor(at(total, Date.now()));
-    Promise.allSettled([
-      document.fonts.load(`700 40px ${css.fontFamily}`),
-      document.fonts.load(`700 12px ${css.getPropertyValue("--mono")}`),
-    ]).then(() => {
-      if (gone) return;
-      field = startField(canvas, still, now());
-      if (!still) timer = setInterval(() => field?.show(now()), 1000);
-    });
-    if (!offline)
-      countAgents().then((t) => {
-        total = t;
-        if (!gone) field?.show(now());
-      });
-    return () => {
-      gone = true;
-      clearInterval(timer);
-      field?.stop();
-    };
-  }, [offline]);
-
-  return (
-    <div className="live">
-      <canvas ref={ref} role="img" aria-label={`About ${Math.round(MEASURED.count / 1e6)} million and rising`} />
-      <div className="caption">
-        <p>
-          AI pull requests merged on GitHub since the start of 2026 <b>with no review.</b> That&apos;s 98% of them, against
-          88% of all pull requests.
-        </p>
-        <details className="how">
-          <summary>How it&apos;s counted</summary>
-          <p>
-            GitHub&apos;s public search gives the total when you arrive. From there it moves at the recent average pace. Check
-            it by agent:{" "}
-            {PROOF.map(({ name, url }, i) => (
-              <span key={name}>
-                {i > 0 && ", "}
-                <a href={url} target="_blank" rel="noopener">
-                  {name}
-                </a>
-              </span>
-            ))}
-            .
-          </p>
-        </details>
-      </div>
-    </div>
-  );
-}
