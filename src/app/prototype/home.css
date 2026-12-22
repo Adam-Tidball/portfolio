@@ -114,7 +114,7 @@
 }
 @media (max-width: 560px) {
   .hello { grid-template-columns: minmax(0, 1fr); }
-  .man { grid-column: 1; width: 80vw; height: min(62vw, 32svh); margin: 0 0 12px -8vw; }
+  .man { grid-column: 1; width: calc(100% + 2 * var(--pad)); height: min(62vw, 32svh); margin: 0 calc(-1 * var(--pad)) 12px; }
   .name { grid-row: 2; font-size: 22.4vw; }
   .what { grid-row: 3; margin-top: 14px; }
   .home .projects { grid-template-columns: minmax(0, 1fr); }
