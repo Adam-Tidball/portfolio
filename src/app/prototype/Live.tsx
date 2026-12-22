@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { MEASURED, countAgents, proof } from "./agents";
+import { useEffect, useRef } from "react";
+import { MEASURED, PROOF, at, countAgents } from "./agents";
 
 /**
  * AI-written pull requests merged with no review, in huge letters made from the
@@ -12,19 +12,17 @@ import { MEASURED, countAgents, proof } from "./agents";
 const TICK = 50; // ms
 const GLYPHS = "abcdefghijklmnopqrstuvwxyz";
 
-/** Narrow screens get a shorter version, split over two lines. */
+/** Narrow screens split the text over two lines, at its last space. */
 type Big = { wide: string; narrow: string };
 
 type Field = {
-  /** Draw this text, built from these smaller words. */
-  show: (big: Big, words: string) => void;
+  show: (big: Big) => void;
   stop: () => void;
 };
 
-function startField(canvas: HTMLCanvasElement, still: boolean, first: [Big, string]): Field {
+function startField(canvas: HTMLCanvasElement, still: boolean, big: Big): Field {
   const ctx = canvas.getContext("2d")!;
   const css = getComputedStyle(canvas);
-  let [big, words] = first;
   let CW = 7; // cell size, smaller on narrow screens so the big letters stay readable
   let CH = 11;
   let cols = 0;
@@ -48,14 +46,21 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [Big, stri
     const slot = c.height / lines.length;
     lines.forEach((l, i) => {
       // Each line grows until it fills the width or its share of the height.
+      // Digits all get the same width, so nothing shifts as the number counts up.
       m.font = `700 100px ${css.fontFamily}`;
-      let b = m.measureText(l);
-      const tall = m.measureText("0,").actualBoundingBoxAscent + m.measureText("0,").actualBoundingBoxDescent;
-      const size = 100 * Math.min(c.width / (b.actualBoundingBoxRight + b.actualBoundingBoxLeft), (slot * 0.94) / tall);
-      m.font = `700 ${size}px ${css.fontFamily}`;
-      b = m.measureText(l);
-      const h = b.actualBoundingBoxAscent + b.actualBoundingBoxDescent;
-      m.fillText(l, b.actualBoundingBoxLeft, slot * i + (slot - h) / 2 + b.actualBoundingBoxAscent);
+      const zero = m.measureText("0").width;
+      const wide = (ch: string) => (/\d/.test(ch) ? zero : m.measureText(ch).width);
+      const box = m.measureText("0,");
+      const total = l.split("").reduce((w, ch) => w + wide(ch), 0);
+      const scale = Math.min(c.width / total, (slot * 0.94) / (box.actualBoundingBoxAscent + box.actualBoundingBoxDescent));
+      const y = slot * i + (slot - (box.actualBoundingBoxAscent + box.actualBoundingBoxDescent) * scale) / 2;
+      m.setTransform(scale, 0, 0, scale, 0, y + box.actualBoundingBoxAscent * scale);
+      m.textAlign = "center";
+      let x = 0;
+      for (const ch of l) {
+        m.fillText(ch, x + wide(ch) / 2, 0);
+        x += wide(ch);
+      }
     });
     const px = m.getImageData(0, 0, c.width, c.height).data;
     const out = new Uint8Array(cols * rows);
@@ -90,9 +95,7 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [Big, stri
     const r = (i - q) / cols;
     ctx.clearRect(q * CW, r * CH, CW, CH);
     if (!lit[i] || bad[i] === 2) return;
-    // Spaces are closed up so the big letters stay solid.
-    const text = words.replace(/[^a-z]/g, "");
-    const g = GLYPHS.indexOf(text[(q + r * 17) % text.length]);
+    const g = GLYPHS.indexOf(WORDS[(q + r * 17) % WORDS.length]);
     ctx.drawImage(atlas, g * CW * dpr, bad[i] * CH * dpr, CW * dpr, CH * dpr, q * CW, r * CH, CW, CH);
   }
 
@@ -117,7 +120,7 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [Big, stri
         until[i] = t + 250 + Math.random() * 500;
         dirty = true;
       }
-      if (lit[i] !== want[i] && Math.random() < 0.2) {
+      if (lit[i] !== want[i] && Math.random() < 0.35) {
         lit[i] = want[i];
         dirty = true;
       }
@@ -144,6 +147,7 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [Big, stri
     for (let i = 0; i < lit.length; i++) cell(i);
   }
 
+  let visible = true;
   let frame = 0;
   let last = 0;
   const loop = (t: number) => {
@@ -161,6 +165,7 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [Big, stri
   // Rest while off screen.
   const seen = new IntersectionObserver(([e]) => {
     cancelAnimationFrame(frame);
+    visible = e.isIntersecting;
     if (e.isIntersecting && !still) frame = requestAnimationFrame(loop);
   });
   size.observe(canvas);
@@ -172,12 +177,10 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [Big, stri
   theme.addEventListener("change", resize);
 
   return {
-    show(nextBig, nextWords) {
-      big = nextBig;
-      words = nextWords;
-      if (still) return resize();
-      want = mask(big);
-      for (let i = 0; i < lit.length; i++) if (lit[i]) cell(i);
+    show(next) {
+      big = next;
+      if (still) resize();
+      else if (visible) want = mask(big);
     },
     stop() {
       cancelAnimationFrame(frame);
@@ -190,61 +193,69 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [Big, stri
   };
 }
 
-const WORDS = "claude codex cursor copilot ";
-const WEEK_S = 7 * 86_400;
-const say = (n: number) => n.toLocaleString("en-CA");
-const bigFor = (n: number): Big => ({ wide: say(n), narrow: `${(n / 1e6).toFixed(1)} million` });
+const WORDS = "claudecodexcursorcopilot";
+const bigFor = (n: number): Big => {
+  const wide = n.toLocaleString("en-CA");
+  return { wide, narrow: wide.replace(/,(\d+)$/, ", $1") };
+};
 
-/** `offline` keeps to the measured week, for previews that can't reach GitHub. */
+/** `offline` carries on from the measured total, for previews that can't reach GitHub. */
 export default function Live({ offline = false }: { offline?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const field = useRef<Field | null>(null);
-  const [count, setCount] = useState(MEASURED);
-  const [since, setSince] = useState(0);
-  const latest = useRef(count);
 
   useEffect(() => {
     const canvas = ref.current!;
     const css = getComputedStyle(canvas);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let total = MEASURED;
+    let field: Field | undefined;
+    let timer: ReturnType<typeof setInterval> | undefined;
     let gone = false;
+    const now = () => bigFor(at(total, Date.now()));
     Promise.allSettled([
       document.fonts.load(`700 40px ${css.fontFamily}`),
       document.fonts.load(`700 12px ${css.getPropertyValue("--mono")}`),
     ]).then(() => {
-      if (!gone) field.current = startField(canvas, still, [bigFor(latest.current.unreviewed), WORDS]);
+      if (gone) return;
+      field = startField(canvas, still, now());
+      if (!still) timer = setInterval(() => field?.show(now()), 1000);
     });
-    if (!offline) countAgents().then((c) => !gone && setCount(c));
-    const opened = Date.now();
-    const id = setInterval(() => setSince((Date.now() - opened) / 1000), still ? 10_000 : 500);
+    if (!offline)
+      countAgents().then((t) => {
+        total = t;
+        if (!gone) field?.show(now());
+      });
     return () => {
       gone = true;
-      clearInterval(id);
-      field.current?.stop();
-      field.current = null;
+      clearInterval(timer);
+      field?.stop();
     };
   }, [offline]);
 
-  useEffect(() => {
-    latest.current = count;
-    field.current?.show(bigFor(count.unreviewed), WORDS);
-  }, [count]);
-
-  const extra = Math.floor((count.unreviewed / WEEK_S) * since);
-  const share = Math.round((count.unreviewed / count.merged) * 100);
-  const usual = Math.round((count.allUnreviewed / count.allMerged) * 100);
   return (
     <div className="live">
-      <canvas ref={ref} role="img" aria-label={say(count.unreviewed)} />
+      <canvas ref={ref} role="img" aria-label={`About ${Math.round(MEASURED.count / 1e6)} million and rising`} />
       <div className="caption">
         <p>
-          AI pull requests merged on GitHub in a week <b>with no review.</b> That&apos;s {share}% of them, against {usual}% of
-          all pull requests.
+          AI pull requests merged on GitHub since the start of 2026 <b>with no review.</b> That&apos;s 98% of them, against
+          88% of all pull requests.
         </p>
-        <p className="how">
-          <span aria-hidden="true">About {say(extra)} more since you got here. </span>
-          <a href={proof(count)}>Check the count</a>
-        </p>
+        <details className="how">
+          <summary>How it&apos;s counted</summary>
+          <p>
+            GitHub&apos;s public search gives the total when you arrive. From there it moves at the recent average pace. Check
+            it by agent:{" "}
+            {PROOF.map(({ name, url }, i) => (
+              <span key={name}>
+                {i > 0 && ", "}
+                <a href={url} target="_blank" rel="noopener">
+                  {name}
+                </a>
+              </span>
+            ))}
+            .
+          </p>
+        </details>
       </div>
     </div>
   );
