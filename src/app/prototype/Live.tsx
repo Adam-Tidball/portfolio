@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Activity, QUIET_MS, ago, latestActivity } from "./activity";
+import type { Activity } from "./activity";
+import { Line, closing, nextLine } from "./lines";
+import { current, poke, watch } from "./visitor";
 
 /**
- * How long ago Adam last shipped something, in huge letters drawn from the
- * words of that commit or pull request. Running a cursor through it knocks
- * letters out, and they repair themselves.
- *
- * With no recent public activity, or no answer from GitHub, it shows his name.
+ * A line for this visitor in huge letters, drawn from the words underneath it.
+ * Running a cursor through it knocks letters out, and they repair themselves.
  */
 
 const TICK = 50; // ms
@@ -20,7 +19,7 @@ type Field = {
   stop: () => void;
 };
 
-function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, string]): Field {
+function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, string], onPoke: () => void): Field {
   const ctx = canvas.getContext("2d")!;
   const css = getComputedStyle(canvas);
   let [big, words] = first;
@@ -142,6 +141,7 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
     for (let i = 0; i < lit.length; i++) cell(i);
   }
 
+  let knocks = 0;
   let frame = 0;
   let last = 0;
   const loop = (t: number) => {
@@ -153,6 +153,8 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
   const move = (e: PointerEvent) => {
     const b = canvas.getBoundingClientRect();
     spoil(e.clientX - b.left, e.clientY - b.top);
+    knocks += 1;
+    if (knocks === 25) onPoke();
   };
   const theme = window.matchMedia("(prefers-color-scheme: dark)");
   const size = new ResizeObserver(resize);
@@ -188,25 +190,70 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
   };
 }
 
-const NAME = "Adam Tidball";
-const NAME_WORDS = "software engineer building systems with ai people can trust ";
+const HOLD = 7000; // ms a line stays up
+const MIN_HOLD = 2500; // before something they did can replace it
 
 type Props = {
+  /** The top of the page greets and nudges. The end has one closing line. */
+  place: "top" | "end";
   /** Shown instead of asking GitHub, for previews that have no network. */
   sample?: Activity;
 };
 
-export default function Live({ sample }: Props) {
+export default function Live({ place, sample }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const field = useRef<Field | null>(null);
-  const [activity, setActivity] = useState<Activity | null>(null);
-  const [now, setNow] = useState(0);
-  const recent = activity && now - Date.parse(activity.at) < QUIET_MS ? activity : null;
-  const big = recent ? ago(recent.at, now) : NAME;
-  const words = recent ? `${recent.title} `.toLowerCase() : NAME_WORDS;
-  const wanted = useRef<[string, string]>([big, words]);
+  const [line, setLine] = useState<Line | null>(null);
+  const [paused, setPaused] = useState(false);
+  const shown = useRef<Line | null>(null);
 
+  // Choose lines.
   useEffect(() => {
+    if (paused) return;
+    let said: string[] = shown.current ? [shown.current.id] : [];
+    let since = 0;
+    let visible = false;
+    const say = () => {
+      const v = current();
+      if (!v || !visible) return;
+      const next = place === "end" ? closing(v) : nextLine(v, said);
+      if (next.id !== shown.current?.id || next.big !== shown.current.big) {
+        shown.current = next;
+        setLine(next);
+      }
+      said = [...said.filter((id) => id !== next.id), next.id];
+      since = Date.now();
+    };
+    const stop = watch(() => {
+      // They did something: answer soon, but let the current line be read.
+      if (place === "top") since = Math.min(since, Date.now() - HOLD + MIN_HOLD);
+    }, sample);
+    const seen = new IntersectionObserver(
+      ([e]) => {
+        const arrived = e.isIntersecting && !visible;
+        visible = e.isIntersecting;
+        if (arrived) say();
+      },
+      { threshold: 0.35 },
+    );
+    seen.observe(ref.current!);
+    const id = setInterval(() => {
+      if (place === "top" && visible && !document.hidden && Date.now() - since > HOLD) say();
+    }, 250);
+    return () => {
+      stop();
+      seen.disconnect();
+      clearInterval(id);
+    };
+  }, [place, sample, paused]);
+
+  // Draw them.
+  useEffect(() => {
+    if (!line) return;
+    if (field.current) {
+      field.current.show(line.big, line.say.toLowerCase());
+      return;
+    }
     const canvas = ref.current!;
     const css = getComputedStyle(canvas);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -215,54 +262,32 @@ export default function Live({ sample }: Props) {
       document.fonts.load(`700 40px ${css.fontFamily}`),
       document.fonts.load(`700 12px ${css.getPropertyValue("--mono")}`),
     ]).then(() => {
-      if (!gone) field.current = startField(canvas, still, wanted.current);
+      if (!gone && !field.current) field.current = startField(canvas, still, [line.big, line.say.toLowerCase()], poke);
     });
     return () => {
       gone = true;
+    };
+  }, [line]);
+
+  useEffect(
+    () => () => {
       field.current?.stop();
       field.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    wanted.current = [big, words];
-    field.current?.show(big, words);
-  }, [big, words]);
-
-  useEffect(() => {
-    let gone = false;
-    const refresh = async () => {
-      if (document.hidden) return;
-      const found = sample ?? (await latestActivity());
-      if (gone) return;
-      if (found) setActivity(found);
-      setNow(Date.now());
-    };
-    refresh();
-    // The clock moves every 20 seconds. GitHub is asked at most every 5 minutes.
-    const id = setInterval(refresh, 20_000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      gone = true;
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [sample]);
+    },
+    [],
+  );
 
   return (
     <div className="live">
-      <canvas ref={ref} role="img" aria-label={recent ? `${recent.did}: ${big}` : big} />
-      <p>
-        {recent && (
-          <>
-            <b>{recent.did}</b>{" "}
-            <a href={recent.url}>
-              {recent.title} <i aria-hidden="true">↗</i>
-            </a>{" "}
-            <span>{sample ? "A real commit. The live site will keep this current" : "Live from GitHub"}</span>
-          </>
+      <canvas ref={ref} role="img" aria-label={line?.big ?? "Welcome"} />
+      <div className="caption">
+        <p>
+          {line?.say} {line?.link && <a href={line.link.href}>{line.link.text}</a>}
+        </p>
+        {place === "top" && (
+          <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Play" : "Pause"}</button>
         )}
-      </p>
+      </div>
     </div>
   );
 }

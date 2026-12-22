@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import Live from "./Live";
+import type { Activity } from "./activity";
+import type { Topic } from "./lines";
 
 const EMAIL = "abtidball@gmail.com";
 const GITHUB = "https://github.com/Adam-Tidball";
@@ -62,10 +64,11 @@ function BlockArt() {
 
 // ------------------------------------------------------------------- content
 
-type Item = { title: string; note: string; tone: string; art: ReactNode; href?: string };
+type Item = { topic: Topic; title: string; note: string; tone: string; art: ReactNode; href?: string };
 
 const projects = (base: string): Item[] => [
   {
+    topic: "recommender",
     title: "A recommender that turns every shopper into a point in space",
     note: "UVic marketplace, team of 12. Python, PyTorch, Docker",
     tone: "blue",
@@ -73,6 +76,7 @@ const projects = (base: string): Item[] => [
     href: "https://github.com/matt-lebl/uvic-marketplace",
   },
   {
+    topic: "website",
     title: "This website, after I threw out the first one",
     note: "Built with Claude. Version one was a hockey rink that meant nothing",
     tone: "ice",
@@ -80,12 +84,14 @@ const projects = (base: string): Item[] => [
     href: "https://github.com/Adam-Tidball/portfolio",
   },
   {
+    topic: "minecraft",
     title: "A Minecraft server for my friends, set up with AI",
     note: "The least serious thing here",
     tone: "sky",
     art: <BlockArt />,
   },
   {
+    topic: "bears",
     title: "5,000 bears, generated from one artist's drawings",
     note: "NFTs For Charity, 2022. Founder. Never minted",
     tone: "bear",
@@ -120,10 +126,10 @@ function Row({ item }: { item: Item }) {
       {item.href && <i aria-hidden="true">↗</i>}
     </>
   );
-  return <li>{item.href ? <a href={item.href}>{inner}</a> : <div>{inner}</div>}</li>;
+  return <li data-topic={item.topic}>{item.href ? <a href={item.href}>{inner}</a> : <div>{inner}</div>}</li>;
 }
 
-export default function Home({ base }: { base: string }) {
+export default function Home({ base, sample }: { base: string; sample?: Activity }) {
   const resume = `${base}/resumes/adam-tidball-resume.pdf`;
   const mail = (subject: string) => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}`;
   return (
@@ -138,7 +144,7 @@ export default function Home({ base }: { base: string }) {
             <a href="#contact">Contact</a>
           </nav>
         </header>
-        <Live />
+        <Live place="top" sample={sample} />
         <div className="foot">
           <h1>I&apos;m Adam, a software engineer building systems with AI that people can trust.</h1>
           <dl>
@@ -164,7 +170,7 @@ export default function Home({ base }: { base: string }) {
         <section id="work">
           <h2>Work</h2>
           <div className="work">
-            <article>
+            <article data-topic="opensport">
               <div className="poster">
                 <GapArt />
               </div>
@@ -184,7 +190,7 @@ export default function Home({ base }: { base: string }) {
           </div>
         </section>
 
-        <section id="ai">
+        <section id="ai" data-topic="ai">
           <h2>AI</h2>
           <p className="say">
             I use Claude Code every day at work, for reviews, new features and whole projects. It changes how fast I
@@ -200,7 +206,7 @@ export default function Home({ base }: { base: string }) {
           </ol>
         </section>
 
-        <section id="about">
+        <section id="about" data-topic="about">
           <h2>About</h2>
           <div className="about">
             <p className="say">
@@ -224,6 +230,7 @@ export default function Home({ base }: { base: string }) {
 
       <footer id="contact">
         <h2>Contact</h2>
+        <Live place="end" sample={sample} />
         <a className="email" href={`mailto:${EMAIL}`}>{EMAIL}</a>
         <ul>
           <li><a href={mail("Full-time role")}>Hiring for a role <i aria-hidden="true">↗</i></a></li>

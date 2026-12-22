@@ -32,10 +32,9 @@
 .home a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
 .live { display: grid; grid-template-rows: minmax(200px, 1fr) auto; gap: 14px; }
 .live canvas { display: block; width: 100%; height: 0; min-height: 100%; color: var(--hero-ink); font-family: var(--font-geist-sans), system-ui, sans-serif; cursor: crosshair; touch-action: pan-y; }
-.live p { min-height: 28px; font-size: 17px; line-height: 1.45; }
-.live b { display: inline-block; margin-right: 6px; padding: 1px 9px; border-radius: 4px; background: var(--hero-ink); color: var(--hero); font-weight: 600; }
-.live a { text-decoration: underline; text-underline-offset: 4px; }
-.live span { margin-left: 10px; font-size: 14px; white-space: nowrap; }
+.caption { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 32px; min-height: 40px; font-size: 18px; line-height: 1.4; }
+.caption a { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.caption button { flex: none; font: inherit; font-size: 14px; color: inherit; background: none; border: 0; padding: 8px 2px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .foot { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px clamp(24px, 5vw, 88px); align-items: end; }
 .home h1 { max-width: 19ch; font-size: clamp(32px, min(5vw, 9.4svh), 92px); font-weight: 560; line-height: 0.99; letter-spacing: -0.05em; text-wrap: balance; }
 .foot dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; font-size: 15px; line-height: 1.4; }
@@ -93,8 +92,9 @@
 .home footer { margin-top: clamp(80px, 10vw, 150px); background: var(--hero); color: var(--hero-ink); padding: 0 var(--pad) clamp(28px, 4vw, 56px); }
 .home footer h2 { border-top: 0; padding-top: 20px; }
 @media (prefers-color-scheme: dark) { .home footer { border-top: 1.5px solid; } }
-.home .email { display: inline-block; margin: clamp(48px, 9vw, 140px) 0 clamp(32px, 4vw, 60px); font-size: clamp(33px, 9.2vw, 176px); font-weight: 560; line-height: 1.1; letter-spacing: -0.06em; white-space: nowrap; }
+.home .email { display: inline-block; margin: 28px 0 clamp(28px, 4vw, 52px); font-size: clamp(28px, 4.4vw, 72px); font-weight: 560; line-height: 1.1; letter-spacing: -0.06em; white-space: nowrap; }
 .home footer a.email:hover { text-decoration-thickness: 0.05em; text-underline-offset: 0.12em; }
+.home footer .live { height: clamp(300px, 52svh, 560px); padding-top: 20px; }
 .home footer ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 20px; }
 .home footer li a { display: flex; justify-content: space-between; border-top: 1.5px solid; padding: 12px 0; font-size: 18px; font-weight: 550; }
 
@@ -106,7 +106,7 @@
 @media (max-width: 560px) {
   .foot dl { font-size: 14px; gap: 12px; }
   .home .rules { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .live p { min-height: 72px; font-size: 16px; }
+  .caption { min-height: 72px; font-size: 16px; }
   .path li { grid-template-columns: 92px minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .thumb :is(svg, img) { transition: none; } }
