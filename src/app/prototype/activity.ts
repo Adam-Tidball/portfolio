@@ -36,10 +36,14 @@ async function get<T>(path: string): Promise<T> {
   return r.json();
 }
 
-const firstLine = (s: string) => s.split("\n")[0].trim();
+/** A commit's first line, or the pull request's own title for a merge. */
+function headline(message: string) {
+  const lines = message.split("\n").map((l) => l.trim()).filter(Boolean);
+  return (/^Merge pull request/.test(lines[0]) && lines[1]) || lines[0] || "Update";
+}
 
 function fromCommit(c: Commit, repo: string, at = c.commit.committer.date): Activity {
-  return { at, did: "Last commit", title: firstLine(c.commit.message), repo, url: c.html_url };
+  return { at, did: "Last commit", title: headline(c.commit.message), repo, url: c.html_url };
 }
 
 async function fromEvents(): Promise<Activity | null> {

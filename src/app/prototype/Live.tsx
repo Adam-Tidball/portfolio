@@ -259,7 +259,7 @@ export default function Live({ sample }: Props) {
             <a href={recent.url}>
               {recent.title} <i aria-hidden="true">↗</i>
             </a>{" "}
-            <span>{sample ? "Preview: a real commit, not yet live" : "Live from GitHub"}</span>
+            <span>{sample ? "A real commit. The live site will keep this current" : "Live from GitHub"}</span>
           </>
         )}
       </p>
