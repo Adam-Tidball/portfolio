@@ -14,8 +14,8 @@ const geistMono = localFont({
 });
 
 const siteUrl = "https://adam-tidball.github.io/portfolio/";
-const title = "Adam Tidball - Portfolio";
-const description = "Adam Tidball's Software Engineering Portfolio";
+const title = "Adam Tidball, software engineer";
+const description = "I'm Adam, a software engineer building systems with AI that people can trust.";
 
 export const metadata: Metadata = {
   title,
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     url: siteUrl,
     title,
     description,
-    siteName: title,
+    siteName: "Adam Tidball",
     locale: "en_CA",
   },
   twitter: {

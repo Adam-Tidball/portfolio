@@ -235,7 +235,8 @@ export default function StickMan() {
       if (act === "pull" || act === "settle" || act === "listen") begin("back", now);
     };
 
-    document.fonts.load(`700 12px ${getComputedStyle(canvas).getPropertyValue("--mono")}`).finally(() => {
+    // Settled, not loaded: the fallback font fails on devices without Arial.
+    Promise.allSettled([document.fonts.load(`700 12px ${getComputedStyle(canvas).getPropertyValue("--mono")}`)]).then(() => {
       if (gone) return;
       field = startField(canvas, {
         paint: man({ ...STAND, ...waving(0) }),
