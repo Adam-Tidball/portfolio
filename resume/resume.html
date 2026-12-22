@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!--
+  Source for public/resumes/adam-tidball-resume.pdf. To update the PDF, edit this file,
+  open it in Chrome and print to PDF with headers and footers off.
+  Ligatures are off so that text copied out of the PDF, or read by hiring software, keeps every letter.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Adam Tidball, Software Engineer</title>
+<style>
+  @font-face { font-family: Geist; src: url("fonts/Geist-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: Geist; src: url("fonts/Geist-Medium.ttf"); font-weight: 500; }
+  @font-face { font-family: Geist; src: url("fonts/Geist-SemiBold.ttf"); font-weight: 600; }
+  @font-face { font-family: Geist; src: url("fonts/Geist-Bold.ttf"); font-weight: 700; }
+  @page { size: letter; margin: 0.45in 0.65in; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font: 9.4pt/1.4 Geist, Arial, sans-serif; color: #111; font-variant-ligatures: none; max-width: 7.2in; margin: 0 auto; }
+  a { color: inherit; text-decoration: underline; text-decoration-color: #999; text-underline-offset: 2px; }
+  h1 { font-size: 27pt; line-height: 1; letter-spacing: -0.035em; font-weight: 700; }
+  .role { font-size: 12.5pt; font-weight: 500; margin: 5pt 0 7pt; }
+  .contact { color: #333; }
+  .contact span { color: #999; padding: 0 4pt; }
+  h2 { font-size: 11.5pt; font-weight: 700; border-top: 1.5pt solid #111; padding-top: 5pt; margin: 9pt 0 4pt; }
+  .job { display: flex; justify-content: space-between; gap: 12pt; }
+  h3 { font-size: 10pt; font-weight: 600; }
+  h3 span { font-weight: 400; }
+  .job p { color: #444; white-space: nowrap; }
+  ul { padding-left: 12pt; margin: 3pt 0 7pt; }
+  li { margin-bottom: 2.5pt; }
+  li::marker { color: #777; }
+  .project { margin-bottom: 5pt; }
+  .skills p { margin-bottom: 2pt; }
+  b { font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Adam Tidball</h1>
+<p class="role">Software Engineer</p>
+<p class="contact">Vancouver, BC<span>|</span><a href="mailto:abtidball@gmail.com">abtidball@gmail.com</a><span>|</span><a href="https://adam-tidball.github.io/portfolio/">adam-tidball.github.io/portfolio</a><span>|</span><a href="https://github.com/Adam-Tidball">github.com/Adam-Tidball</a><span>|</span><a href="https://www.linkedin.com/in/adam-tidball-146117202/">LinkedIn</a></p>
+
+<h2>Summary</h2>
+<p>Software engineer building systems with AI that people can trust. I work across data pipelines, back-end services and interfaces, mostly in Python and TypeScript, with a focus on catching bad data before anyone acts on it. I build and review code with Claude Code every day, and I check what it produces.</p>
+
+<h2>Experience</h2>
+<div class="job"><h3>Data Engineer, <span>OpenSport (PlayWize Technology Inc.), Remote</span></h3><p>Dec 2024 – Present</p></div>
+<ul>
+  <li>Build and maintain pipelines that turn sports performance data from third-party APIs into one consistent form.</li>
+  <li>Traced a run of incorrect alerts back to bad source data, then built a check that validates key metrics on every session and blocks incomplete or incorrect ones before they can trigger an alert.</li>
+  <li>Added tools to the team's MCP server, which lets staff query validated data, alerts and custom metrics through LLM assistants.</li>
+  <li>Develop and test rule-based alerts and automated summaries whose results users can trace and explain.</li>
+  <li>Work across the stack, from Python and Node.js services and SQL and NoSQL databases to React interfaces.</li>
+  <li>Build and review with Claude Code, putting AI-assisted changes through adversarial agent reviews and tests.</li>
+  <li>Build automated tests and repeatable local environments in Docker to check changes end to end before release.</li>
+  <li>Own the team's engineering workflow in Jira and Confluence, including triage and prioritization.</li>
+</ul>
+<div class="job"><h3>Software Engineering Co-op, <span>Wenco International Mining Systems, Richmond, BC</span></h3><p>May 2021 – Dec 2021</p></div>
+<ul>
+  <li>Tested a real-time mining fleet-management system and built automated test cases in Robot Framework.</li>
+  <li>Wrote and updated documentation for the Wenco Message Bus, covering internal and external system messages.</li>
+</ul>
+
+<h2>Projects</h2>
+<div class="project">
+  <h3>Marketplace recommender, <span>University of Victoria, team of 12</span></h3>
+  <p>Owned the design of the recommender in a group of three. Wrote its PyTorch text embeddings, the first embedding-based search, and tests and schemas. Built on FastAPI and PostgreSQL. <a href="https://github.com/matt-lebl/uvic-marketplace">Code on GitHub</a></p>
+</div>
+<div class="project">
+  <h3>Portfolio website, <span>built with Claude Code</span></h3>
+  <p>A Next.js and TypeScript site with a live estimate, from GitHub's public search data, of how many AI-written pull requests are merged without review. <a href="https://github.com/Adam-Tidball/portfolio">Code on GitHub</a></p>
+</div>
+
+<h2>Skills</h2>
+<div class="skills">
+  <p><b>Languages:</b> Python, TypeScript, JavaScript, SQL</p>
+  <p><b>AI and ML:</b> Claude Code, Cursor, MCP, AI-assisted code review, PyTorch, vector embeddings</p>
+  <p><b>Back end and front end:</b> FastAPI, Node.js, Express, REST APIs, React, Next.js</p>
+  <p><b>Data:</b> PostgreSQL, MySQL, MongoDB, Cosmos DB, Redis, data ingestion and validation</p>
+  <p><b>Cloud and testing:</b> Docker, Kubernetes, Google Cloud, Terraform, GitHub Actions, pytest, Jest, Vitest, Robot Framework</p>
+</div>
+
+<h2>Education</h2>
+<div class="job"><h3>Bachelor of Software Engineering, <span>University of Victoria</span></h3><p>Sept 2019 – Aug 2024</p></div>
+<p>Specialization in data mining and analysis, AI and machine learning.</p>
+</body>
+</html>
