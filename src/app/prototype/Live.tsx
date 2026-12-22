@@ -1,25 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Activity } from "./activity";
-import { Line, closing, nextLine } from "./lines";
-import { current, poke, watch } from "./visitor";
+import { MEASURED, countAgents, proof } from "./agents";
 
 /**
- * A line for this visitor in huge letters, drawn from the words underneath it.
- * Running a cursor through it knocks letters out, and they repair themselves.
+ * AI-written pull requests merged with no review, in huge letters made from the
+ * names of the agents that wrote them. Running a cursor through it knocks
+ * letters out, and they repair themselves.
  */
 
 const TICK = 50; // ms
-const GLYPHS = "0123456789abcdefghijklmnopqrstuvwxyz?";
+const GLYPHS = "abcdefghijklmnopqrstuvwxyz";
+
+/** Narrow screens get a shorter version, split over two lines. */
+type Big = { wide: string; narrow: string };
 
 type Field = {
   /** Draw this text, built from these smaller words. */
-  show: (big: string, words: string) => void;
+  show: (big: Big, words: string) => void;
   stop: () => void;
 };
 
-function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, string], onPoke: () => void): Field {
+function startField(canvas: HTMLCanvasElement, still: boolean, first: [Big, string]): Field {
   const ctx = canvas.getContext("2d")!;
   const css = getComputedStyle(canvas);
   let [big, words] = first;
@@ -35,19 +37,20 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
   let until = new Float64Array(0); // when a cell's current state ends
 
   /** Which cells fall inside the big text. */
-  function mask(text: string) {
+  function mask({ wide, narrow }: Big) {
+    const text = cols * CW < 620 ? narrow : wide;
     const c = document.createElement("canvas");
     c.width = cols * CW;
     c.height = rows * CH;
     const m = c.getContext("2d", { willReadFrequently: true })!;
     const cut = text.lastIndexOf(" ");
-    const lines = c.width < 620 && cut > 0 ? [text.slice(0, cut), text.slice(cut + 1)] : [text];
+    const lines = text === narrow && cut > 0 ? [text.slice(0, cut), text.slice(cut + 1)] : [text];
     const slot = c.height / lines.length;
     lines.forEach((l, i) => {
       // Each line grows until it fills the width or its share of the height.
       m.font = `700 100px ${css.fontFamily}`;
       let b = m.measureText(l);
-      const tall = m.measureText("0y").actualBoundingBoxAscent + m.measureText("0y").actualBoundingBoxDescent;
+      const tall = m.measureText("0,").actualBoundingBoxAscent + m.measureText("0,").actualBoundingBoxDescent;
       const size = 100 * Math.min(c.width / (b.actualBoundingBoxRight + b.actualBoundingBoxLeft), (slot * 0.94) / tall);
       m.font = `700 ${size}px ${css.fontFamily}`;
       b = m.measureText(l);
@@ -88,7 +91,7 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
     ctx.clearRect(q * CW, r * CH, CW, CH);
     if (!lit[i] || bad[i] === 2) return;
     // Spaces are closed up so the big letters stay solid.
-    const text = words.replace(/[^a-z0-9?]/g, "");
+    const text = words.replace(/[^a-z]/g, "");
     const g = GLYPHS.indexOf(text[(q + r * 17) % text.length]);
     ctx.drawImage(atlas, g * CW * dpr, bad[i] * CH * dpr, CW * dpr, CH * dpr, q * CW, r * CH, CW, CH);
   }
@@ -141,7 +144,6 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
     for (let i = 0; i < lit.length; i++) cell(i);
   }
 
-  let knocks = 0;
   let frame = 0;
   let last = 0;
   const loop = (t: number) => {
@@ -153,8 +155,6 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
   const move = (e: PointerEvent) => {
     const b = canvas.getBoundingClientRect();
     spoil(e.clientX - b.left, e.clientY - b.top);
-    knocks += 1;
-    if (knocks === 25) onPoke();
   };
   const theme = window.matchMedia("(prefers-color-scheme: dark)");
   const size = new ResizeObserver(resize);
@@ -190,70 +190,20 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
   };
 }
 
-const HOLD = 7000; // ms a line stays up
-const MIN_HOLD = 2500; // before something they did can replace it
+const WORDS = "claude codex cursor copilot ";
+const WEEK_S = 7 * 86_400;
+const say = (n: number) => n.toLocaleString("en-CA");
+const bigFor = (n: number): Big => ({ wide: say(n), narrow: `${(n / 1e6).toFixed(1)} million` });
 
-type Props = {
-  /** The top of the page greets and nudges. The end has one closing line. */
-  place: "top" | "end";
-  /** Shown instead of asking GitHub, for previews that have no network. */
-  sample?: Activity;
-};
-
-export default function Live({ place, sample }: Props) {
+/** `offline` keeps to the measured week, for previews that can't reach GitHub. */
+export default function Live({ offline = false }: { offline?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const field = useRef<Field | null>(null);
-  const [line, setLine] = useState<Line | null>(null);
-  const [paused, setPaused] = useState(false);
-  const shown = useRef<Line | null>(null);
+  const [count, setCount] = useState(MEASURED);
+  const [since, setSince] = useState(0);
+  const latest = useRef(count);
 
-  // Choose lines.
   useEffect(() => {
-    if (paused) return;
-    let said: string[] = shown.current ? [shown.current.id] : [];
-    let since = 0;
-    let visible = false;
-    const say = () => {
-      const v = current();
-      if (!v || !visible) return;
-      const next = place === "end" ? closing(v) : nextLine(v, said);
-      if (next.id !== shown.current?.id || next.big !== shown.current.big) {
-        shown.current = next;
-        setLine(next);
-      }
-      said = [...said.filter((id) => id !== next.id), next.id];
-      since = Date.now();
-    };
-    const stop = watch(() => {
-      // They did something: answer soon, but let the current line be read.
-      if (place === "top") since = Math.min(since, Date.now() - HOLD + MIN_HOLD);
-    }, sample);
-    const seen = new IntersectionObserver(
-      ([e]) => {
-        const arrived = e.isIntersecting && !visible;
-        visible = e.isIntersecting;
-        if (arrived) say();
-      },
-      { threshold: 0.35 },
-    );
-    seen.observe(ref.current!);
-    const id = setInterval(() => {
-      if (place === "top" && visible && !document.hidden && Date.now() - since > HOLD) say();
-    }, 250);
-    return () => {
-      stop();
-      seen.disconnect();
-      clearInterval(id);
-    };
-  }, [place, sample, paused]);
-
-  // Draw them.
-  useEffect(() => {
-    if (!line) return;
-    if (field.current) {
-      field.current.show(line.big, line.say.toLowerCase());
-      return;
-    }
     const canvas = ref.current!;
     const css = getComputedStyle(canvas);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -262,31 +212,39 @@ export default function Live({ place, sample }: Props) {
       document.fonts.load(`700 40px ${css.fontFamily}`),
       document.fonts.load(`700 12px ${css.getPropertyValue("--mono")}`),
     ]).then(() => {
-      if (!gone && !field.current) field.current = startField(canvas, still, [line.big, line.say.toLowerCase()], poke);
+      if (!gone) field.current = startField(canvas, still, [bigFor(latest.current.unreviewed), WORDS]);
     });
+    if (!offline) countAgents().then((c) => !gone && setCount(c));
+    const opened = Date.now();
+    const id = setInterval(() => setSince((Date.now() - opened) / 1000), still ? 10_000 : 500);
     return () => {
       gone = true;
-    };
-  }, [line]);
-
-  useEffect(
-    () => () => {
+      clearInterval(id);
       field.current?.stop();
       field.current = null;
-    },
-    [],
-  );
+    };
+  }, [offline]);
 
+  useEffect(() => {
+    latest.current = count;
+    field.current?.show(bigFor(count.unreviewed), WORDS);
+  }, [count]);
+
+  const extra = Math.floor((count.unreviewed / WEEK_S) * since);
+  const share = Math.round((count.unreviewed / count.merged) * 100);
+  const usual = Math.round((count.allUnreviewed / count.allMerged) * 100);
   return (
     <div className="live">
-      <canvas ref={ref} role="img" aria-label={line?.big ?? "Welcome"} />
+      <canvas ref={ref} role="img" aria-label={say(count.unreviewed)} />
       <div className="caption">
         <p>
-          {line?.say} {line?.link && <a href={line.link.href}>{line.link.text}</a>}
+          AI pull requests merged on GitHub in a week <b>with no review.</b> That&apos;s {share}% of them, against {usual}% of
+          all pull requests.
         </p>
-        {place === "top" && (
-          <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Play" : "Pause"}</button>
-        )}
+        <p className="how">
+          <span aria-hidden="true">About {say(extra)} more since you got here. </span>
+          <a href={proof(count)}>Check the count</a>
+        </p>
       </div>
     </div>
   );

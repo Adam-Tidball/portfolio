@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import Live from "./Live";
-import type { Activity } from "./activity";
-import type { Topic } from "./lines";
+import Shipped from "./Shipped";
 
 const EMAIL = "abtidball@gmail.com";
 const GITHUB = "https://github.com/Adam-Tidball";
+const OCTOVERSE =
+  "https://blog.github.com/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/";
 const LINKEDIN = "https://www.linkedin.com/in/adam-tidball-146117202/";
 
 // ------------------------------------------------------------ small pictures
@@ -64,11 +65,10 @@ function BlockArt() {
 
 // ------------------------------------------------------------------- content
 
-type Item = { topic: Topic; title: string; note: string; tone: string; art: ReactNode; href?: string };
+type Item = { title: string; note: string; tone: string; art: ReactNode; href?: string };
 
 const projects = (base: string): Item[] => [
   {
-    topic: "recommender",
     title: "A recommender that turns every shopper into a point in space",
     note: "UVic marketplace, team of 12. Python, PyTorch, Docker",
     tone: "blue",
@@ -76,7 +76,6 @@ const projects = (base: string): Item[] => [
     href: "https://github.com/matt-lebl/uvic-marketplace",
   },
   {
-    topic: "website",
     title: "This website, after I threw out the first one",
     note: "Built with Claude. Version one was a hockey rink that meant nothing",
     tone: "ice",
@@ -84,14 +83,12 @@ const projects = (base: string): Item[] => [
     href: "https://github.com/Adam-Tidball/portfolio",
   },
   {
-    topic: "minecraft",
     title: "A Minecraft server for my friends, set up with AI",
     note: "The least serious thing here",
     tone: "sky",
     art: <BlockArt />,
   },
   {
-    topic: "bears",
     title: "5,000 bears, generated from one artist's drawings",
     note: "NFTs For Charity, 2022. Founder. Never minted",
     tone: "bear",
@@ -126,10 +123,10 @@ function Row({ item }: { item: Item }) {
       {item.href && <i aria-hidden="true">↗</i>}
     </>
   );
-  return <li data-topic={item.topic}>{item.href ? <a href={item.href}>{inner}</a> : <div>{inner}</div>}</li>;
+  return <li>{item.href ? <a href={item.href}>{inner}</a> : <div>{inner}</div>}</li>;
 }
 
-export default function Home({ base, sample }: { base: string; sample?: Activity }) {
+export default function Home({ base, offline }: { base: string; offline?: boolean }) {
   const resume = `${base}/resumes/adam-tidball-resume.pdf`;
   const mail = (subject: string) => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}`;
   return (
@@ -144,7 +141,7 @@ export default function Home({ base, sample }: { base: string; sample?: Activity
             <a href="#contact">Contact</a>
           </nav>
         </header>
-        <Live place="top" sample={sample} />
+        <Live offline={offline} />
         <div className="foot">
           <h1>I&apos;m Adam, a software engineer building systems with AI that people can trust.</h1>
           <dl>
@@ -159,7 +156,7 @@ export default function Home({ base, sample }: { base: string; sample?: Activity
             <div>
               <dt>Elsewhere</dt>
               <dd>
-                <a href={resume}>Resume</a> <a href={GITHUB}>GitHub</a> <a href={LINKEDIN}>LinkedIn</a>
+                <a href={resume}>Resume</a> <a href={GITHUB}>GitHub{!offline && <Shipped />}</a> <a href={LINKEDIN}>LinkedIn</a>
               </dd>
             </div>
           </dl>
@@ -170,7 +167,7 @@ export default function Home({ base, sample }: { base: string; sample?: Activity
         <section id="work">
           <h2>Work</h2>
           <div className="work">
-            <article data-topic="opensport">
+            <article>
               <div className="poster">
                 <GapArt />
               </div>
@@ -190,11 +187,14 @@ export default function Home({ base, sample }: { base: string; sample?: Activity
           </div>
         </section>
 
-        <section id="ai" data-topic="ai">
+        <section id="ai">
           <h2>AI</h2>
           <p className="say">
-            I use Claude Code every day at work, for reviews, new features and whole projects. It changes how fast I
-            build. It doesn&apos;t change what I&apos;m willing to ship.
+AI agents now start more than 40% of pull requests on GitHub, up from 17% in March. I use Claude Code every day
+            too. It changes how fast I build. It doesn&apos;t change what I&apos;m willing to ship.
+          </p>
+          <p className="soft">
+            Source: <a href={OCTOVERSE}>GitHub Octoverse</a>, September 2026
           </p>
           <ol className="rules">
             {RULES.map(([rule, why]) => (
@@ -206,7 +206,7 @@ export default function Home({ base, sample }: { base: string; sample?: Activity
           </ol>
         </section>
 
-        <section id="about" data-topic="about">
+        <section id="about">
           <h2>About</h2>
           <div className="about">
             <p className="say">
@@ -230,7 +230,6 @@ export default function Home({ base, sample }: { base: string; sample?: Activity
 
       <footer id="contact">
         <h2>Contact</h2>
-        <Live place="end" sample={sample} />
         <a className="email" href={`mailto:${EMAIL}`}>{EMAIL}</a>
         <ul>
           <li><a href={mail("Full-time role")}>Hiring for a role <i aria-hidden="true">↗</i></a></li>
