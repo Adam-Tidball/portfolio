@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Claims from "./Claims";
+import Live from "./Live";
 
 const EMAIL = "abtidball@gmail.com";
 const GITHUB = "https://github.com/Adam-Tidball";
@@ -91,7 +91,6 @@ const projects = (base: string): Item[] => [
     tone: "bear",
     // eslint-disable-next-line @next/next/no-img-element -- images are unoptimised in the static export
     art: <img src={`${base}/NFTs/4983.webp`} alt="" width={800} height={800} />,
-    href: "https://charitynfts.io/",
   },
 ];
 
@@ -139,7 +138,7 @@ export default function Home({ base }: { base: string }) {
             <a href="#contact">Contact</a>
           </nav>
         </header>
-        <Claims />
+        <Live />
         <div className="foot">
           <h1>I&apos;m Adam, a software engineer building systems with AI that people can trust.</h1>
           <dl>

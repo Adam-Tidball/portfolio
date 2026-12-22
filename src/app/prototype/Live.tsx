@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CLAIMS, RECORD, check } from "./record";
+import { Activity, QUIET_MS, ago, latestActivity } from "./activity";
 
 /**
- * Claims about Adam in huge letters, each checked against the record.
+ * How long ago Adam last shipped something, in huge letters drawn from the
+ * words of that commit or pull request. Running a cursor through it knocks
+ * letters out, and they repair themselves.
  *
- * A true claim is drawn from the text of its own evidence. A false one turns
- * red, falls apart and is replaced by what the record says. A claim with no
- * record at all gives way to the next one.
+ * With no recent public activity, or no answer from GitHub, it shows his name.
  */
 
 const TICK = 50; // ms
@@ -17,8 +17,6 @@ const GLYPHS = "0123456789abcdefghijklmnopqrstuvwxyz?";
 type Field = {
   /** Draw this text, built from these smaller words. */
   show: (big: string, words: string) => void;
-  /** Turn everything red from left to right, then let it fall away. */
-  reject: () => void;
   stop: () => void;
 };
 
@@ -35,8 +33,7 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
   let want = new Uint8Array(0); // cells that should be lit
   let lit = want;
   let bad = want; // 0 good, 1 red, 2 dropped
-  let from = new Float64Array(0); // when a cell turns red
-  let until = from; // when its current state ends
+  let until = new Float64Array(0); // when a cell's current state ends
 
   /** Which cells fall inside the big text. */
   function mask(text: string) {
@@ -113,14 +110,6 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
   function tick(t: number) {
     for (let i = 0; i < want.length; i++) {
       let dirty = false;
-      if (from[i] && t > from[i]) {
-        from[i] = 0;
-        if (lit[i]) {
-          bad[i] = 1;
-          until[i] = t + 550 + Math.random() * 450;
-          dirty = true;
-        }
-      }
       if (bad[i] && t > until[i]) {
         bad[i] = bad[i] === 1 ? 2 : 0;
         until[i] = t + 250 + Math.random() * 500;
@@ -146,7 +135,6 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
     cols = Math.floor(w / CW);
     rows = Math.floor(h / CH);
     bad = new Uint8Array(cols * rows);
-    from = new Float64Array(cols * rows);
     until = new Float64Array(cols * rows);
     drawAtlas();
     want = mask(big);
@@ -189,11 +177,6 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
       want = mask(big);
       for (let i = 0; i < lit.length; i++) if (lit[i]) cell(i);
     },
-    reject() {
-      if (still) return;
-      const t = performance.now();
-      for (let i = 0; i < lit.length; i++) if (lit[i]) from[i] = t + ((i % cols) / cols) * 500 + Math.random() * 120;
-    },
     stop() {
       cancelAnimationFrame(frame);
       size.disconnect();
@@ -205,32 +188,34 @@ function startField(canvas: HTMLCanvasElement, still: boolean, first: [string, s
   };
 }
 
-type Phase = "draft" | "rejected" | "settled";
-const HOLD: Record<Phase, number> = { draft: 1900, rejected: 1900, settled: 5200 };
+const NAME = "Adam Tidball";
+const NAME_WORDS = "software engineer building systems with ai people can trust ";
 
-export default function Claims() {
+type Props = {
+  /** Shown instead of asking GitHub, for previews that have no network. */
+  sample?: Activity;
+};
+
+export default function Live({ sample }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const field = useRef<Field | null>(null);
-  // Opens on a claim that has already passed, so the first thing shown is true.
-  const [{ n, phase }, go] = useState<{ n: number; phase: Phase }>({ n: 0, phase: "settled" });
-  const [paused, setPaused] = useState(false);
-  const claim = CLAIMS[n];
-  const { ok, entry } = check(claim);
-  const claimed = claim.big ?? entry!.big(claim.value);
-  const truth = entry ? entry.big(entry.value) : null;
+  const [activity, setActivity] = useState<Activity | null>(null);
+  const [now, setNow] = useState(0);
+  const recent = activity && now - Date.parse(activity.at) < QUIET_MS ? activity : null;
+  const big = recent ? ago(recent.at, now) : NAME;
+  const words = recent ? `${recent.title} `.toLowerCase() : NAME_WORDS;
+  const wanted = useRef<[string, string]>([big, words]);
 
   useEffect(() => {
     const canvas = ref.current!;
     const css = getComputedStyle(canvas);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (still) setPaused(true);
     let gone = false;
-    const opening = RECORD[CLAIMS[0].key];
     Promise.allSettled([
       document.fonts.load(`700 40px ${css.fontFamily}`),
       document.fonts.load(`700 12px ${css.getPropertyValue("--mono")}`),
     ]).then(() => {
-      if (!gone) field.current = startField(canvas, still, [opening.big(opening.value), opening.evidence]);
+      if (!gone) field.current = startField(canvas, still, wanted.current);
     });
     return () => {
       gone = true;
@@ -240,47 +225,44 @@ export default function Claims() {
   }, []);
 
   useEffect(() => {
-    const f = field.current;
-    if (!f) return;
-    if (phase === "draft") f.show(claimed, "unchecked draft ");
-    else if (phase === "rejected") f.reject();
-    else if (entry) f.show(truth!, entry.evidence);
-  }, [phase, claimed, truth, entry]);
+    wanted.current = [big, words];
+    field.current?.show(big, words);
+  }, [big, words]);
 
   useEffect(() => {
-    // Pausing holds a finished claim. It never freezes on an unchecked one.
-    if (paused && phase === "settled") return;
-    const id = setTimeout(() => {
-      if (phase === "draft") go({ n, phase: ok ? "settled" : "rejected" });
-      else if (phase === "rejected" && entry) go({ n, phase: "settled" });
-      else go({ n: (n + 1) % CLAIMS.length, phase: "draft" });
-    }, HOLD[phase]);
-    return () => clearTimeout(id);
-  }, [n, phase, ok, entry, paused]);
-
-  let status = "Checked";
-  let text = entry ? `${truth} ${entry.says}. Source: ${entry.source}.` : "";
-  if (phase === "draft") {
-    status = "AI draft";
-    text = `“${claim.draft}” Checking it against my record.`;
-  } else if (phase === "rejected") {
-    status = "Rejected";
-    text = `“${claim.draft}” ${entry ? `It's ${truth}.` : "There's no evidence for that."}`;
-  }
+    let gone = false;
+    const refresh = async () => {
+      if (document.hidden) return;
+      const found = sample ?? (await latestActivity());
+      if (gone) return;
+      if (found) setActivity(found);
+      setNow(Date.now());
+    };
+    refresh();
+    // The clock moves every 20 seconds. GitHub is asked at most every 5 minutes.
+    const id = setInterval(refresh, 20_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      gone = true;
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [sample]);
 
   return (
-    <div className="claims">
-      <canvas ref={ref} role="img" aria-label="Claims about Adam's experience, each checked against his record before it is shown" />
-      <div className="verdict">
-        <p>
-          <b className={phase}>{status}</b> <span>{text.charAt(0).toUpperCase() + text.slice(1)}</span>
-        </p>
-        <p className="how">
-          Scripted AI drafts, real checks.
-          <button type="button" onClick={() => go({ n: (n + 1) % CLAIMS.length, phase: "draft" })}>Next claim</button>
-          <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Play" : "Pause"}</button>
-        </p>
-      </div>
+    <div className="live">
+      <canvas ref={ref} role="img" aria-label={recent ? `${recent.did}: ${big}` : big} />
+      <p>
+        {recent && (
+          <>
+            <b>{recent.did}</b>{" "}
+            <a href={recent.url}>
+              {recent.title} <i aria-hidden="true">↗</i>
+            </a>{" "}
+            <span>{sample ? "Preview: a real commit, not yet live" : "Live from GitHub"}</span>
+          </>
+        )}
+      </p>
     </div>
   );
 }
