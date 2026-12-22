@@ -2,21 +2,25 @@
 
 import { useEffect, useRef } from "react";
 import { Field, startField } from "./field";
-import { Chair, Pose, SIT, STAND, man, reach, waving } from "./man";
+import { BALL, Ball, Chair, Pose, SIT, STAND, man, reach, waving } from "./man";
 
-type Act = "stand" | "stroll" | "fetch" | "pull" | "settle" | "read";
+type Act = "stand" | "juggle" | "boot" | "fetch" | "pull" | "settle" | "listen" | "back";
 
-const STROLL = 20; // body units a second
-const PACE = 44; // when he has somewhere to be
+const PACE = 44; // body units a second
 const SEAT = 8; // where the chair ends up
 const TOW = 28; // how far behind him the chair trails
-const SIT_AFTER = 25_000; // ms on the page before he fetches a chair
-const SIT_AGAIN = 15_000; // ms after being knocked off it
+const SIT_AFTER = 6_000; // ms on the page before he fetches a chair
+const SIT_AGAIN = 12_000; // ms after being knocked off it
+const BEAT = 600; // ms
+const GRAVITY = 600;
+const TOE = 35; // where he keeps the ball, in front of him
+const TOUCH = 27; // height of the ball when he meets it
+const KICK = 216; // sends it up for about 0.7 seconds
 
 /**
- * He waves when you arrive or come back, wanders about, and once you've been
- * here a while he pulls up a chair and reads. He shies away from the cursor. A
- * click knocks him off balance, and off his chair.
+ * He waves when you arrive or come back, and juggles a ball. Before long he
+ * boots it away, pulls up a chair and listens to music. He shies away from the
+ * cursor. A click knocks him off balance, and off his chair.
  */
 export default function StickMan() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -36,6 +40,8 @@ export default function StickMan() {
     let facing = 1;
     let stride = 0;
     let chair: Chair | undefined;
+    let ball: (Ball & { vx: number; vy: number; loose: boolean }) | undefined = { x: TOE, y: BALL, vx: 0, vy: 0, loose: false };
+    let touches = 0;
     let shoved = false; // the chair is on its way out
     const pose: Pose = { ...STAND };
 
@@ -50,7 +56,12 @@ export default function StickMan() {
       act = next;
       since = now;
       const edge = reach(canvas.clientWidth, canvas.clientHeight) + 40;
-      stops = { stand: [], stroll: [-32, 30, 0], fetch: [edge], pull: [SEAT - TOW], settle: [SEAT], read: [] }[next];
+      stops = { stand: [], juggle: [], boot: [], fetch: [edge], pull: [SEAT - TOW], settle: [SEAT], listen: [], back: [0] }[next];
+      if (next === "juggle") {
+        touches = 0;
+        // If the last ball is gone, another one rolls in.
+        if (!ball || ball.loose) ball = { x: edge, y: BALL, vx: -110, vy: 0, loose: false };
+      }
       if (next === "pull") {
         chair = { x: x + TOW, tilt: 0.35 };
         shoved = false;
@@ -61,21 +72,50 @@ export default function StickMan() {
     const decide = (now: number) => {
       const t = now - since;
       const arrived = !stops.length;
-      if (act === "stand" && t > 3200 && now > waveUntil) begin(now > sitAt ? "fetch" : "stroll", now);
-      else if (act === "stroll" && arrived) begin(now > sitAt ? "fetch" : "stand", now);
+      if (act === "stand" && t > 700 && now > waveUntil) begin("juggle", now);
+      else if (act === "boot" && t > 1100) begin("fetch", now);
       else if (act === "fetch" && arrived) begin("pull", now);
       else if (act === "pull" && arrived) begin("settle", now);
-      else if (act === "settle" && arrived) begin("read", now);
+      else if (act === "back" && arrived) begin("stand", now);
+      else if (act === "settle" && arrived) begin("listen", now);
+    };
+
+    /** Moves the ball, and gives it a touch when it drops to his foot. */
+    const roll = (dt: number, now: number) => {
+      if (!ball) return;
+      const edge = reach(canvas.clientWidth, canvas.clientHeight) + 40;
+      ball.x += ball.vx * dt;
+      ball.vy -= GRAVITY * dt;
+      ball.y += ball.vy * dt;
+      if (ball.y < BALL) {
+        ball.y = BALL;
+        ball.vy = Math.abs(ball.vy) > 60 ? -ball.vy * 0.6 : 0;
+      }
+      if (ball.loose) {
+        if (ball.x > edge) ball = undefined;
+        return;
+      }
+      if (ball.vx < 0 && ball.x <= TOE) Object.assign(ball, { x: TOE, vx: 0 });
+      if (act !== "juggle" || ball.vx) return;
+      if (ball.y === BALL && !ball.vy) ball.vy = KICK + 30;
+      else if (ball.vy < 0 && ball.y <= TOUCH) {
+        ball.y = TOUCH;
+        ball.vy = KICK;
+        if (now < sitAt || ++touches < 3) return;
+        Object.assign(ball, { vx: 210, vy: 260, loose: true });
+        begin("boot", now);
+      }
     };
 
     const move = (dt: number, now: number) => {
       decide(now);
+      roll(dt, now);
       let walking = false;
       if (stops.length) {
         const left = stops[0] - x;
-        const step = Math.min(Math.abs(left), (act === "stroll" ? STROLL : PACE) * dt);
+        const step = Math.min(Math.abs(left), PACE * dt);
         x += Math.sign(left) * step;
-        stride += step / (act === "stroll" ? 11 : 15);
+        stride += step / 15;
         facing = Math.sign(left) || facing;
         walking = true;
         if (Math.abs(left) < 0.5) stops.shift();
@@ -90,37 +130,47 @@ export default function StickMan() {
 
       const want: Pose = { ...STAND };
       const sway = Math.sin(now / 650);
-      if (act === "read") {
+      if (act === "listen") {
+        const beat = Math.abs(Math.sin((now * Math.PI) / BEAT));
         Object.assign(want, SIT);
-        want.footLY = Math.max(0, Math.sin(now / 230)) * 6 * (Math.sin(now / 2600) > 0 ? 1 : 0); // taps a foot now and then
-        want.headX += sway;
+        want.headY = 5 - 7 * beat;
+        want.headX = -2 + 2 * Math.sin((now * Math.PI) / BEAT);
+        want.footRY = 7 * beat;
+        want.handLY = 27 - 6 * beat;
       } else if (walking) {
         const swing = Math.sin(stride);
         want.hipY = 53;
         want.knees = -facing;
         want.lean = facing * 0.05;
-        const long = act === "stroll" ? 12 : 17;
-        want.footLX = facing * long * swing;
+        want.footLX = facing * 17 * swing;
         want.footRX = -want.footLX;
         want.footLY = Math.max(0, Math.cos(stride)) * 9;
         want.footRY = Math.max(0, -Math.cos(stride)) * 9;
-        want.handLX = -facing * (long + 2) * swing - 4;
-        want.handRX = facing * (long + 2) * swing + 4;
+        want.handLX = -facing * 20 * swing - 4;
+        want.handRX = facing * 20 * swing + 4;
         want.handLY = want.handRY = 46;
         want.elbowL = want.elbowR = facing;
         if (act === "pull") Object.assign(want, { lean: 0.08, handRX: 31, handRY: 52, elbowR: -0.4 });
+      } else if (act === "juggle" && ball && !ball.vx) {
+        // The foot comes up as the ball comes down. It lags, so it starts early.
+        const due = ball.vy < 0 ? (ball.y - TOUCH) / -ball.vy : 1;
+        const lift = ball.vy > KICK * 0.55 || due < 0.12 ? 1 : 0;
+        Object.assign(want, { hipX: -4, lean: -0.05, footLX: -10, footRX: TOE - 4 + 3 * lift, footRY: 5 + 13 * lift, knees: -1 });
+        Object.assign(want, { handLX: -42, handLY: 6 - 6 * lift, handRX: 40, handRY: -12 - 6 * lift, elbowL: -0.6, elbowR: 0.6, headX: 3 });
+      } else if (act === "boot" && now - since < 450) {
+        Object.assign(want, { lean: -0.18, footLX: -8, footRX: 50, footRY: 36, handLX: -44, handLY: -10, handRX: 34, handRY: 24 });
       } else {
         want.lean = sway * 0.035;
         want.hipY = 51 + sway;
       }
       if (now < waveUntil) {
-        if (act !== "pull") Object.assign(want, waving(0.5 * Math.sin(now / 95)));
+        if (act !== "pull" && act !== "boot") Object.assign(want, waving(0.5 * Math.sin(now / 95)));
         want.headX = 0;
       }
       const ease = 1 - Math.exp(-dt * 13);
       for (const k of Object.keys(pose) as (keyof Pose)[]) pose[k] += (want[k] - pose[k]) * ease;
 
-      const seated = act === "read";
+      const seated = act === "listen";
       speed.x += ((seated ? 0 : away * 11) - push.x) * 70 * dt - speed.x * 11 * dt;
       speed.lean += ((seated ? 0 : away * 0.1) - push.lean) * 75 * dt - speed.lean * 4.5 * dt;
       push.x += speed.x * dt;
@@ -134,7 +184,7 @@ export default function StickMan() {
     };
 
     const draw = (now: number) => {
-      const up = act === "read" ? 0 : flail;
+      const up = act === "listen" ? 0 : flail;
       const mix = (a: number, b: number) => a + (b - a) * up;
       const p: Pose = {
         ...pose,
@@ -144,8 +194,9 @@ export default function StickMan() {
         handLX: mix(pose.handLX, -45),
         handLY: mix(pose.handLY, -31),
       };
-      const turning = ((now - since) % 4200) / 600;
-      field?.show(man(p, chair, act === "read" && now - since > 500 ? Math.min(1, turning) : undefined));
+      const listening = act === "listen" ? now - since - 500 : -1;
+      const near = ball && !ball.loose ? { x: ball.x + push.x, y: ball.y } : ball;
+      field?.show(man(p, { chair, ball: near, music: listening > 0 ? listening / 1000 : undefined }));
     };
 
     const tick = () => {
@@ -173,16 +224,21 @@ export default function StickMan() {
       speed.lean = way * 5.5;
       speed.x = way * 60;
       if (!push.hop) speed.hop = 125;
+      if (act === "juggle" && ball && !ball.vx) {
+        Object.assign(ball, { vx: 150, vy: 200, loose: true });
+        sitAt = Math.max(sitAt, now + 6000);
+        begin("stand", now);
+      }
       if (!chair) return;
       shoved = true;
       sitAt = now + SIT_AGAIN;
-      if (act === "pull" || act === "settle" || act === "read") begin("stand", now);
+      if (act === "pull" || act === "settle" || act === "listen") begin("back", now);
     };
 
     document.fonts.load(`700 12px ${getComputedStyle(canvas).getPropertyValue("--mono")}`).finally(() => {
       if (gone) return;
       field = startField(canvas, {
-        paint: man({ ...STAND, ...waving(0) }),
+        paint: man({ ...STAND, ...waving(0) }, { ball: { x: TOE, y: BALL } }),
         words: "hello",
         cell: (w) => (w < 480 && window.innerWidth < 620 ? [4, 6] : [5, 8]),
         speed: 1,

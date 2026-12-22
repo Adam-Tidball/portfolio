@@ -26,13 +26,14 @@ export type Pose = {
   elbowR: number;
   knees: number;
   headX: number;
+  headY: number;
 };
 
 export const STAND: Pose = {
   x: 0, hop: 0, hipX: 0, hipY: 52, lean: 0,
   footLX: -23, footLY: 0, footRX: 23, footRY: 0,
   handLX: -31, handLY: 41, handRX: 27, handRY: 42,
-  elbowL: 1, elbowR: -1, knees: 0, headX: 0,
+  elbowL: 1, elbowR: -1, knees: 0, headX: 0, headY: 0,
 };
 
 /** Forearm up, swung by an angle. */
@@ -42,13 +43,24 @@ export const waving = (swing: number): Partial<Pose> => ({
   elbowR: 1,
 });
 
-/** Sitting on a chair that stands at his x, facing left with a book. */
+/** Sitting on a chair that stands at his x, facing left, hands on his knees. */
 export const SIT: Partial<Pose> = {
-  hipX: 12, hipY: 33, lean: 0.03, footLX: -17, footRX: -42, knees: 1,
-  handLX: -51, handLY: 16, handRX: -46, handRY: 17, elbowL: -0.5, elbowR: -0.5, headX: -3,
+  hipX: 12, hipY: 33, lean: 0.02, footLX: -17, footRX: -42, knees: 1,
+  handLX: -31, handLY: 27, handRX: -22, handRY: 30, elbowL: -0.7, elbowR: -0.7, headX: -2,
 };
 
 export type Chair = { x: number; tilt: number };
+
+/** Where the middle of the ball is, as a height off the ground. */
+export type Ball = { x: number; y: number };
+export const BALL = 9;
+
+type Props = {
+  chair?: Chair;
+  ball?: Ball;
+  /** Seconds he has been listening to music. No headphones without it. */
+  music?: number;
+};
 
 /** How much room he has either side, for a canvas this size. */
 const scaleFor = (width: number, height: number) => Math.min(width / 200, height / 178);
@@ -65,8 +77,7 @@ function joint([ax, ay]: Point, [bx, by]: Point, bone: number, bend: number): Po
   return [(ax + bx) / 2 - dy * out, (ay + by) / 2 + dx * out];
 }
 
-/** `page` runs from 0 to 1 as a page turns. No book without it. */
-export const man = (p: Pose, chair?: Chair, page?: number): Paint => (m, width, height) => {
+export const man = (p: Pose, { chair, ball, music }: Props = {}): Paint => (m, width, height) => {
   const s = scaleFor(width, height);
   m.translate(width / 2, height - 5 * s);
   m.scale(s, s);
@@ -89,6 +100,12 @@ export const man = (p: Pose, chair?: Chair, page?: number): Paint => (m, width, 
     m.restore();
   }
 
+  if (ball) {
+    m.beginPath();
+    m.arc(ball.x, -ball.y, BALL, 0, Math.PI * 2);
+    m.fill();
+  }
+
   m.translate(p.x, -p.hop);
   m.lineWidth = 9;
   const hip: Point = [p.hipX + 40 * Math.sin(p.lean), -p.hipY];
@@ -103,20 +120,38 @@ export const man = (p: Pose, chair?: Chair, page?: number): Paint => (m, width, 
   line(shoulder, joint(shoulder, left, 30, p.elbowL), left);
   line(shoulder, joint(shoulder, right, 30, p.elbowR), right);
   m.beginPath();
-  m.arc(p.headX, -70, 19, 0, Math.PI * 2);
+  m.arc(p.headX, -70 + p.headY, 19, 0, Math.PI * 2);
   m.fill();
 
-  if (page === undefined) return;
-  // An open book, seen from the cover side, with a gap for the spine.
-  m.translate(p.handLX - 2, -38 + p.handLY - 5);
+  if (music === undefined) return;
+  m.translate(p.headX, -70 + p.headY);
+  m.lineWidth = 4.5;
+  m.beginPath();
+  m.arc(0, 0, 29, Math.PI, 0);
+  m.stroke();
   for (const side of [-1, 1]) {
     m.beginPath();
-    for (const [x, y] of [[2, 0], [27, -5], [27, -36], [2, -31]]) m.lineTo(side * x, y);
+    m.roundRect(side * 27 - 6, -7, 12, 22, 5);
     m.fill();
   }
-  if (page > 0 && page < 1) {
-    m.lineWidth = 4;
-    const a = Math.PI * (0.12 + 0.76 * page);
-    line([0, -34], [25 * Math.cos(a), -34 - 16 * Math.sin(a)]);
+
+  // Notes drift up on alternate sides, one every second.
+  m.translate(0, -p.headY);
+  for (const age of [music % 2, (music + 1) % 2]) {
+    if (music < age || age > 1.7) continue;
+    const side = Math.floor((music - age) + 0.5) % 2 ? 1 : -1;
+    note(m, side * (53 + 4 * Math.sin(age * 4)), -6 - age * 20);
   }
 };
+
+function note(m: CanvasRenderingContext2D, x: number, y: number) {
+  m.beginPath();
+  m.ellipse(x - 5, y, 7, 5.5, 0, 0, Math.PI * 2);
+  m.fill();
+  m.lineWidth = 4;
+  m.beginPath();
+  m.moveTo(x + 1, y);
+  m.lineTo(x + 1, y - 24);
+  m.lineTo(x + 11, y - 17);
+  m.stroke();
+}
