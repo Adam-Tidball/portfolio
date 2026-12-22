@@ -29,6 +29,8 @@ npm run build    # writes the static site to out/
 
 The words on the page are in [`Home.tsx`](src/home/Home.tsx) and the styles are in [`home.css`](src/home/home.css). Merging to `main` [builds and deploys the site](.github/workflows/deploy.yml).
 
+Every pull request is [linted and built](.github/workflows/ci.yml), and [Claude reviews it](.github/workflows/review.yml) against [these notes](REVIEW.md).
+
 ## Contact
 
 [LinkedIn](https://www.linkedin.com/in/adam-tidball-146117202/) or [abtidball@gmail.com](mailto:abtidball@gmail.com)
