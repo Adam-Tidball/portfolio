@@ -39,10 +39,10 @@ function BlockArt() {
 
 type Item = { title: string; note: string; tone: string; art: ReactNode; href?: string };
 
-const projects = (base: string): Item[] => [
+const PROJECTS: Item[] = [
   {
     title: "A recommender that turns every shopper into a point in space",
-    note: "UVic marketplace, team of 12. Python, PyTorch, Docker",
+    note: "My part: the PyTorch text embeddings behind its recommendations and search, and tests for both. UVic marketplace, team of 12",
     tone: "blue",
     art: <NearestArt />,
     href: "https://github.com/matt-lebl/uvic-marketplace",
@@ -52,13 +52,6 @@ const projects = (base: string): Item[] => [
     note: "The least serious thing here",
     tone: "sky",
     art: <BlockArt />,
-  },
-  {
-    title: "5,000 bears, generated from one artist's drawings",
-    note: "NFTs For Charity, 2022. Founder. Never minted",
-    tone: "bear",
-    // eslint-disable-next-line @next/next/no-img-element -- images are unoptimised in the static export
-    art: <img src={`${base}/NFTs/4983.webp`} alt="" width={800} height={800} />,
   },
 ];
 
@@ -151,7 +144,7 @@ export default function Home({ base, offline }: { base: string; offline?: boolea
             <div>
               <h3 className="label">Projects</h3>
               <ul>
-                {projects(base).map((item) => (
+                {PROJECTS.map((item) => (
                   <Row key={item.title} item={item} />
                 ))}
               </ul>
