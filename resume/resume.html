@@ -13,7 +13,7 @@
   @font-face { font-family: Geist; src: url("fonts/Geist-Medium.ttf"); font-weight: 500; }
   @font-face { font-family: Geist; src: url("fonts/Geist-SemiBold.ttf"); font-weight: 600; }
   @font-face { font-family: Geist; src: url("fonts/Geist-Bold.ttf"); font-weight: 700; }
-  @page { size: letter; margin: 0.5in 0.65in; }
+  @page { size: letter; margin: 0.45in 0.65in; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font: 9.4pt/1.4 Geist, Arial, sans-serif; color: #111; font-variant-ligatures: none; max-width: 7.2in; margin: 0 auto; }
   a { color: inherit; text-decoration: underline; text-decoration-color: #999; text-underline-offset: 2px; }
@@ -21,7 +21,7 @@
   .role { font-size: 12.5pt; font-weight: 500; margin: 5pt 0 7pt; }
   .contact { color: #333; }
   .contact span { color: #999; padding: 0 4pt; }
-  h2 { font-size: 11.5pt; font-weight: 700; border-top: 1.5pt solid #111; padding-top: 5pt; margin: 11pt 0 5pt; }
+  h2 { font-size: 11.5pt; font-weight: 700; border-top: 1.5pt solid #111; padding-top: 5pt; margin: 9pt 0 4pt; }
   .job { display: flex; justify-content: space-between; gap: 12pt; }
   h3 { font-size: 10pt; font-weight: 600; }
   h3 span { font-weight: 400; }
@@ -46,10 +46,11 @@
 <div class="job"><h3>Data Engineer, <span>OpenSport (PlayWize Technology Inc.), Remote</span></h3><p>Dec 2024 – Present</p></div>
 <ul>
   <li>Build and maintain pipelines that turn sports performance data from third-party APIs into one consistent form.</li>
-  <li>Design automated data-quality checks that catch missing, partial or implausible data before it reaches users.</li>
+  <li>Traced a run of incorrect alerts back to bad source data, then built a check that validates key metrics on every session and blocks incomplete or incorrect ones before they can trigger an alert.</li>
+  <li>Added tools to the team's MCP server, which lets staff query validated data, alerts and custom metrics through LLM assistants.</li>
   <li>Develop and test rule-based alerts and automated summaries whose results users can trace and explain.</li>
   <li>Work across the stack, from Python and Node.js services and SQL and NoSQL databases to React interfaces.</li>
-  <li>Use Claude Code for new features and code review, and put AI-assisted changes through adversarial agent reviews, validation and tests.</li>
+  <li>Build and review with Claude Code, putting AI-assisted changes through adversarial agent reviews and tests.</li>
   <li>Build automated tests and repeatable local environments in Docker to check changes end to end before release.</li>
   <li>Own the team's engineering workflow in Jira and Confluence, including triage and prioritization.</li>
 </ul>
@@ -72,7 +73,7 @@
 <h2>Skills</h2>
 <div class="skills">
   <p><b>Languages:</b> Python, TypeScript, JavaScript, SQL</p>
-  <p><b>AI and ML:</b> Claude Code, Cursor, AI-assisted code review, PyTorch, vector embeddings</p>
+  <p><b>AI and ML:</b> Claude Code, Cursor, MCP, AI-assisted code review, PyTorch, vector embeddings</p>
   <p><b>Back end and front end:</b> FastAPI, Node.js, Express, REST APIs, React, Next.js</p>
   <p><b>Data:</b> PostgreSQL, MySQL, MongoDB, Cosmos DB, Redis, data ingestion and validation</p>
   <p><b>Cloud and testing:</b> Docker, Kubernetes, Google Cloud, Terraform, GitHub Actions, pytest, Jest, Vitest, Robot Framework</p>
