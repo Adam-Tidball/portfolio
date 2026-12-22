@@ -1,4 +1,5 @@
-# Claude reviews each pull request once. Add the label "review" to ask for another.
+# Claude reviews a pull request when it is opened, reopened or marked ready.
+# Add the label "review" to ask again, for example after new commits.
 #
 # To use this in another repository:
 #   1. Copy this file to .github/workflows/review.yml.
