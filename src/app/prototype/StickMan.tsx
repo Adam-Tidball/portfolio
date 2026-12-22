@@ -40,7 +40,7 @@ export default function StickMan() {
     let facing = 1;
     let stride = 0;
     let chair: Chair | undefined;
-    let ball: (Ball & { vx: number; vy: number; loose: boolean }) | undefined = { x: TOE, y: BALL, vx: 0, vy: 0, loose: false };
+    let ball: (Ball & { vx: number; vy: number; loose: boolean }) | undefined;
     let touches = 0;
     let shoved = false; // the chair is on its way out
     const pose: Pose = { ...STAND };
@@ -59,7 +59,7 @@ export default function StickMan() {
       stops = { stand: [], juggle: [], boot: [], fetch: [edge], pull: [SEAT - TOW], settle: [SEAT], listen: [], back: [0] }[next];
       if (next === "juggle") {
         touches = 0;
-        // If the last ball is gone, another one rolls in.
+        // The first ball rolls in, and so does a new one whenever the last is gone.
         if (!ball || ball.loose) ball = { x: edge, y: BALL, vx: -110, vy: 0, loose: false };
       }
       if (next === "pull") {
@@ -238,7 +238,7 @@ export default function StickMan() {
     document.fonts.load(`700 12px ${getComputedStyle(canvas).getPropertyValue("--mono")}`).finally(() => {
       if (gone) return;
       field = startField(canvas, {
-        paint: man({ ...STAND, ...waving(0) }, { ball: { x: TOE, y: BALL } }),
+        paint: man({ ...STAND, ...waving(0) }),
         words: "hello",
         cell: (w) => (w < 480 && window.innerWidth < 620 ? [4, 6] : [5, 8]),
         speed: 1,
