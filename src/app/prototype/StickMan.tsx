@@ -4,17 +4,18 @@ import { useEffect, useRef } from "react";
 import { Field, startField } from "./field";
 import { Chair, Pose, SIT, STAND, man, reach, waving } from "./man";
 
-type Act = "wave" | "stand" | "stroll" | "fetch" | "pull" | "settle" | "read";
+type Act = "stand" | "stroll" | "fetch" | "pull" | "settle" | "read";
 
-const PACE = 48; // body units a second
+const STROLL = 20; // body units a second
+const PACE = 44; // when he has somewhere to be
 const SEAT = 8; // where the chair ends up
 const TOW = 28; // how far behind him the chair trails
 const SIT_AFTER = 25_000; // ms on the page before he fetches a chair
 const SIT_AGAIN = 15_000; // ms after being knocked off it
 
 /**
- * He waves, wanders about, and once you've been here a while he pulls up a
- * chair and reads. Hovering makes him wave and shy away from the cursor. A
+ * He waves when you arrive or come back, wanders about, and once you've been
+ * here a while he pulls up a chair and reads. He shies away from the cursor. A
  * click knocks him off balance, and off his chair.
  */
 export default function StickMan() {
@@ -27,7 +28,7 @@ export default function StickMan() {
     let timer: ReturnType<typeof setInterval> | undefined;
     let last = 0;
 
-    let act: Act = "wave";
+    let act: Act = "stand";
     let since = performance.now();
     let sitAt = since + SIT_AFTER;
     let stops: number[] = []; // places left to walk to
@@ -49,7 +50,7 @@ export default function StickMan() {
       act = next;
       since = now;
       const edge = reach(canvas.clientWidth, canvas.clientHeight) + 40;
-      stops = { wave: [], stand: [], stroll: [-32, 30, 0], fetch: [edge], pull: [SEAT - TOW], settle: [SEAT], read: [] }[next];
+      stops = { stand: [], stroll: [-32, 30, 0], fetch: [edge], pull: [SEAT - TOW], settle: [SEAT], read: [] }[next];
       if (next === "pull") {
         chair = { x: x + TOW, tilt: 0.35 };
         shoved = false;
@@ -60,9 +61,8 @@ export default function StickMan() {
     const decide = (now: number) => {
       const t = now - since;
       const arrived = !stops.length;
-      if (act === "wave" && t > 2600) begin("stand", now);
-      else if (act === "stand" && t > 1300) begin(now > sitAt ? "fetch" : "stroll", now);
-      else if (act === "stroll" && arrived) begin(now > sitAt ? "fetch" : "wave", now);
+      if (act === "stand" && t > 3200 && now > waveUntil) begin(now > sitAt ? "fetch" : "stroll", now);
+      else if (act === "stroll" && arrived) begin(now > sitAt ? "fetch" : "stand", now);
       else if (act === "fetch" && arrived) begin("pull", now);
       else if (act === "pull" && arrived) begin("settle", now);
       else if (act === "settle" && arrived) begin("read", now);
@@ -73,9 +73,9 @@ export default function StickMan() {
       let walking = false;
       if (stops.length) {
         const left = stops[0] - x;
-        const step = Math.min(Math.abs(left), PACE * dt);
+        const step = Math.min(Math.abs(left), (act === "stroll" ? STROLL : PACE) * dt);
         x += Math.sign(left) * step;
-        stride += step / 15;
+        stride += step / (act === "stroll" ? 11 : 15);
         facing = Math.sign(left) || facing;
         walking = true;
         if (Math.abs(left) < 0.5) stops.shift();
@@ -99,12 +99,13 @@ export default function StickMan() {
         want.hipY = 53;
         want.knees = -facing;
         want.lean = facing * 0.05;
-        want.footLX = facing * 17 * swing;
+        const long = act === "stroll" ? 12 : 17;
+        want.footLX = facing * long * swing;
         want.footRX = -want.footLX;
         want.footLY = Math.max(0, Math.cos(stride)) * 9;
         want.footRY = Math.max(0, -Math.cos(stride)) * 9;
-        want.handLX = -facing * 20 * swing - 4;
-        want.handRX = facing * 20 * swing + 4;
+        want.handLX = -facing * (long + 2) * swing - 4;
+        want.handRX = facing * (long + 2) * swing + 4;
         want.handLY = want.handRY = 46;
         want.elbowL = want.elbowR = facing;
         if (act === "pull") Object.assign(want, { lean: 0.08, handRX: 31, handRY: 52, elbowR: -0.4 });
@@ -112,7 +113,7 @@ export default function StickMan() {
         want.lean = sway * 0.035;
         want.hipY = 51 + sway;
       }
-      if ((act === "wave" && !walking) || now < waveUntil) {
+      if (now < waveUntil) {
         if (act !== "pull") Object.assign(want, waving(0.5 * Math.sin(now / 95)));
         want.headX = 0;
       }
@@ -164,7 +165,6 @@ export default function StickMan() {
     const near = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       away = from(e);
-      waveUntil = performance.now() + 700;
     };
     const leave = () => (away = 0);
     const bump = (e: PointerEvent) => {
@@ -190,13 +190,29 @@ export default function StickMan() {
         still,
       });
     });
-    // He holds still while he's off screen.
+    // He holds still while nobody can see him, and waves when they're back.
+    let onScreen = false;
+    let leftAt = -Infinity;
+    const watch = () => {
+      const now = performance.now();
+      const visible = onScreen && !document.hidden;
+      if (visible === !!timer || still) return;
+      if (!visible) {
+        clearInterval(timer);
+        timer = undefined;
+        leftAt = now;
+        return;
+      }
+      last = now;
+      if (now - leftAt > 1500) waveUntil = now + 2800;
+      timer = setInterval(tick, 40);
+    };
     const seen = new IntersectionObserver(([e]) => {
-      clearInterval(timer);
-      last = performance.now();
-      if (e.isIntersecting && !still) timer = setInterval(tick, 40);
+      onScreen = e.isIntersecting;
+      watch();
     });
     seen.observe(canvas);
+    document.addEventListener("visibilitychange", watch);
     if (!still) {
       canvas.addEventListener("pointermove", near);
       canvas.addEventListener("pointerleave", leave);
@@ -206,6 +222,7 @@ export default function StickMan() {
       gone = true;
       clearInterval(timer);
       seen.disconnect();
+      document.removeEventListener("visibilitychange", watch);
       canvas.removeEventListener("pointermove", near);
       canvas.removeEventListener("pointerleave", leave);
       canvas.removeEventListener("pointerdown", bump);

@@ -45,7 +45,7 @@ export const waving = (swing: number): Partial<Pose> => ({
 /** Sitting on a chair that stands at his x, facing left with a book. */
 export const SIT: Partial<Pose> = {
   hipX: 12, hipY: 33, lean: 0.03, footLX: -17, footRX: -42, knees: 1,
-  handLX: -40, handLY: 3, handRX: -38, handRY: 5, elbowL: -0.45, elbowR: -0.45, headX: -3,
+  handLX: -51, handLY: 16, handRX: -46, handRY: 17, elbowL: -0.5, elbowR: -0.5, headX: -3,
 };
 
 export type Chair = { x: number; tilt: number };
@@ -107,12 +107,16 @@ export const man = (p: Pose, chair?: Chair, page?: number): Paint => (m, width, 
   m.fill();
 
   if (page === undefined) return;
-  const [x, y] = [p.handLX - 3, -38 + p.handLY - 6];
-  m.lineWidth = 6;
-  line([x - 19, y - 13], [x, y], [x + 17, y - 14]);
+  // An open book, seen from the cover side, with a gap for the spine.
+  m.translate(p.handLX - 2, -38 + p.handLY - 5);
+  for (const side of [-1, 1]) {
+    m.beginPath();
+    for (const [x, y] of [[2, 0], [27, -5], [27, -36], [2, -31]]) m.lineTo(side * x, y);
+    m.fill();
+  }
   if (page > 0 && page < 1) {
     m.lineWidth = 4;
-    const a = Math.PI * (0.2 + 0.6 * page);
-    line([x, y], [x + 22 * Math.cos(a), y - 22 * Math.sin(a)]);
+    const a = Math.PI * (0.12 + 0.76 * page);
+    line([0, -34], [25 * Math.cos(a), -34 - 16 * Math.sin(a)]);
   }
 };
