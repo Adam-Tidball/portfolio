@@ -12,6 +12,8 @@ type Options = {
   cell: (width: number) => [number, number];
   /** Share of changed letters that switch on each tick. Higher is crisper. */
   speed: number;
+  /** Ignore the cursor instead of losing letters to it. */
+  sturdy?: boolean;
   /** Never animate. */
   still: boolean;
 };
@@ -25,7 +27,7 @@ export type Field = {
  * A big shape drawn out of tiny letters. Running a cursor through it knocks
  * letters out, and they repair themselves.
  */
-export function startField(canvas: HTMLCanvasElement, { paint, words, cell: cellFor, speed, still }: Options): Field {
+export function startField(canvas: HTMLCanvasElement, { paint, words, cell: cellFor, speed, sturdy, still }: Options): Field {
   const ctx = canvas.getContext("2d")!;
   const css = getComputedStyle(canvas);
   let CW = 7; // cell size, smaller on narrow screens so the big letters stay readable
@@ -154,7 +156,7 @@ export function startField(canvas: HTMLCanvasElement, { paint, words, cell: cell
   });
   size.observe(canvas);
   seen.observe(canvas);
-  if (!still) {
+  if (!still && !sturdy) {
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerdown", move);
   }

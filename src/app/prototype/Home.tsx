@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Counter from "./Counter";
 import Shipped from "./Shipped";
-import Wave from "./Wave";
+import StickMan from "./StickMan";
 
 const EMAIL = "abtidball@gmail.com";
 const GITHUB = "https://github.com/Adam-Tidball";
@@ -34,48 +34,6 @@ function NearestArt() {
         <circle key={`${x}${y}`} cx={x} cy={y} r="4.5" fill="#fff" opacity={[62, 70, 40].includes(x) ? 1 : 0.4} />
       ))}
       <circle cx="52" cy="48" r="8" fill="#ffd21f" />
-    </svg>
-  );
-}
-
-function RinkArt() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <g fill="none" stroke="#1c49d8" strokeWidth="2.5">
-        <circle cx="50" cy="50" r="27" stroke="#e0301e" />
-        <path d="M50 0v100" stroke="#e0301e" />
-        <path d="M6 0v100M94 0v100" strokeWidth="5" />
-      </g>
-      <ellipse cx="50" cy="53" rx="13" ry="7" fill="#141414" />
-      <ellipse cx="50" cy="48" rx="13" ry="7" fill="#3a3a3a" />
-    </svg>
-  );
-}
-
-function GolfArt() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <ellipse cx="50" cy="80" rx="42" ry="13" fill="#7fce63" />
-      <ellipse cx="60" cy="78" rx="6" ry="2.2" fill="#141414" />
-      <path d="M60 78V18" stroke="#fff" strokeWidth="2.5" />
-      <path d="M60 18L30 28L60 39Z" fill="#ffd21f" />
-      <circle cx="33" cy="80" r="4" fill="#fff" />
-    </svg>
-  );
-}
-
-function ChessArt() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      {[0, 1, 2, 3].flatMap((y) =>
-        [0, 1, 2, 3].map((x) => (x + y) % 2 === 1 && <rect key={`${x}${y}`} x={x * 25} y={y * 25} width="25.2" height="25.2" fill="#b9855a" />),
-      )}
-      <g fill="#141414">
-        <circle cx="50" cy="32" r="11" />
-        <path d="M43 40H57L63 70H37Z" />
-        <rect x="38" y="41" width="24" height="5" rx="2.5" />
-        <rect x="30" y="68" width="40" height="10" rx="3" />
-      </g>
     </svg>
   );
 }
@@ -125,22 +83,12 @@ const RULES = [
   ["Fail first, then pass", "I don't trust a new test until I've seen it fail without the fix."],
 ];
 
-/** Where, what, dates in words, then start and end as years. No end means it's still going. */
-const PATH: [string, string, string, number, number?][] = [
-  ["OpenSport", "Pipelines, data checks, services and interfaces", "Dec 2024 to now", 2024.92],
-  ["BC Investment Management Corp.", "Technology co-op", "Jan to Apr 2023", 2023, 2023.33],
-  ["NFTs For Charity", "Founder. Won the PitchIt competition", "May to Aug 2022", 2022.33, 2022.67],
-  ["Wenco Mining Systems", "Software engineering co-op", "May to Dec 2021", 2021.33, 2022],
-  ["University of Victoria", "Bachelor of Software Engineering", "Sept 2019 to Aug 2024", 2019.67, 2024.67],
-];
-const FIRST = 2019;
-const LAST = 2027;
-const across = (year: number) => `${((year - FIRST) / (LAST - FIRST)) * 100}%`;
-
-const OFF_HOURS: [string, string, ReactNode][] = [
-  ["Hockey", "ice", <RinkArt key="a" />],
-  ["Golf", "green", <GolfArt key="a" />],
-  ["Chess", "board", <ChessArt key="a" />],
+const PATH = [
+  ["2024 to now", "OpenSport", "Pipelines, data checks, services and interfaces for a sports performance platform"],
+  ["2023", "BC Investment Management Corp.", "Technology co-op on the service desk"],
+  ["2022", "NFTs For Charity", "Founder. Won the PitchIt competition the same year"],
+  ["2021", "Wenco Mining Systems", "Software engineering co-op. Automated tests and message bus documentation"],
+  ["2019 to 2024", "University of Victoria", "Bachelor of Software Engineering. Data mining, AI and machine learning"],
 ];
 
 function Project({ item }: { item: Item }) {
@@ -177,7 +125,7 @@ export default function Home({ base, offline }: { base: string; offline?: boolea
             <span className="name">I&apos;m Adam</span>{" "}
             <span className="what">A software engineer building systems with AI that people can trust.</span>
           </h1>
-          <Wave />
+          <StickMan />
         </div>
         <dl>
           <div>
@@ -239,35 +187,21 @@ export default function Home({ base, offline }: { base: string; offline?: boolea
         <section id="about">
           <h2>About</h2>
           <div className="about">
-            <p className="say">I live in Vancouver. When I&apos;m not building something, I&apos;m playing one of these.</p>
-            <ul className="off">
-              {OFF_HOURS.map(([name, tone, art]) => (
-                <li key={name}>
-                  <span className={`thumb ${tone}`}>{art}</span>
-                  <strong>{name}</strong>
+            <p className="say">
+              I live in Vancouver, I studied software engineering at UVic, and when I&apos;m not building
+              something I&apos;m playing hockey, golf or chess.
+            </p>
+            <ol className="path">
+              {PATH.map(([when, where, what]) => (
+                <li key={where}>
+                  <span>{when}</span>
+                  <div>
+                    <strong>{where}</strong>
+                    <p>{what}</p>
+                  </div>
                 </li>
               ))}
-            </ul>
-          </div>
-          <h3 className="label">How I got here</h3>
-          <ol className="path">
-            {PATH.map(([where, what, when, from, to]) => (
-              <li key={where}>
-                <div>
-                  <strong>{where}</strong>
-                  <p>{what}</p>
-                </div>
-                <div className="track">
-                  <span className={to ? "bar" : "bar now"} style={{ left: across(from), right: to ? `calc(100% - ${across(to)})` : 0 }} />
-                  <small style={from < 2024 ? { left: across(from) } : { right: 0 }}>{when}</small>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <div className="years" aria-hidden="true">
-            {Array.from({ length: LAST - FIRST }, (_, i) => (
-              <span key={i}>{FIRST + i}</span>
-            ))}
+            </ol>
           </div>
         </section>
       </main>

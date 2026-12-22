@@ -34,7 +34,8 @@
 .home h1 { display: contents; font-weight: 560; }
 .name { font-size: min(17.6vw, 40svh); line-height: 0.95; letter-spacing: -0.065em; margin-left: -0.05em; white-space: nowrap; align-self: end; }
 .what { grid-column: 1 / -1; grid-row: 2; margin-top: clamp(20px, 3vw, 44px); max-width: 25ch; font-size: clamp(25px, min(3.5vw, 6svh), 64px); line-height: 1.08; letter-spacing: -0.04em; text-wrap: balance; }
-.wave { grid-column: 2; grid-row: 1; align-self: end; display: block; width: 100%; height: min(27vw, 46svh); color: var(--hero-ink); touch-action: pan-y; }
+/* His feet stand on the same line as the name. */
+.man { grid-column: 2; grid-row: 1; align-self: end; display: block; width: calc(100% + 4vw + var(--pad)); height: min(28vw, 47svh); margin: 0 0 calc(min(17.6vw, 40svh) * 0.13) -4vw; color: var(--hero-ink); cursor: pointer; touch-action: pan-y; }
 .hero dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; font-size: 15px; line-height: 1.4; }
 .hero dl div { border-top: 1.5px solid; padding-top: 10px; }
 .hero dt { font-weight: 650; margin-bottom: 2px; }
@@ -70,10 +71,7 @@
 .thumb :is(svg, img) { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .projects a:hover .thumb :is(svg, img) { transform: scale(1.07); }
 .thumb.blue { background: #1c49d8; }
-.thumb.ice { background: #cfe6f3; }
 .thumb.sky { background: #8ec8ff; }
-.thumb.green { background: #2f8f4e; }
-.thumb.board { background: #f0d9b5; }
 
 /* A full-width break in the page: always yellow, day or night. */
 .home .band { --hero: #ffd21f; --hero-ink: #141414; --bad: #c9240f; margin: clamp(72px, 9vw, 136px) calc(-1 * var(--pad)) 0; padding: 20px var(--pad) clamp(56px, 7vw, 104px); background: var(--hero); color: var(--hero-ink); }
@@ -91,24 +89,21 @@
 .rules h3 { font-size: 22px; }
 .rules p { margin-top: 8px; }
 
-.about { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px clamp(24px, 5vw, 88px); align-items: center; }
-.off { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 20px); }
-.off strong { display: block; margin-top: 10px; font-weight: 600; }
-.home .path { margin-top: 16px; }
-.path li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 8px clamp(18px, 2vw, 32px); align-items: center; padding: 16px 0; border-top: 1px solid var(--rule); }
-.path strong { font-size: 19px; font-weight: 600; letter-spacing: -0.015em; }
-.path p { color: var(--soft); font-size: 15px; }
-/* Every bar is drawn to scale, with a line at the start of each year. */
-.track { position: relative; height: 58px; background: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 12.5%); }
-.bar { position: absolute; top: 4px; height: 26px; border-radius: 4px; background: var(--ink); }
-.bar.now { background: #ffd21f; border-radius: 4px 0 0 4px; }
-.track small { position: absolute; bottom: 0; white-space: nowrap; }
-.years { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin-left: calc((100% - clamp(18px, 2vw, 32px)) / 3.4 + clamp(18px, 2vw, 32px)); border-top: 1px solid var(--rule); padding-top: 8px; font-size: 15px; color: var(--soft); }
+.about { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px clamp(24px, 5vw, 88px); }
+.path li { position: relative; padding: 0 0 34px 34px; }
+.path li:last-child { padding-bottom: 0; }
+/* A line joins the dots, and today's is yellow. */
+.path li::before { content: ""; position: absolute; left: 0; top: 7px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); background: var(--bg); }
+.path li:first-child::before { background: #ffd21f; box-shadow: 0 0 0 5px color-mix(in srgb, #ffd21f 35%, transparent); }
+.path li:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 25px; bottom: -3px; width: 2px; background: var(--rule); }
+.path strong { display: block; margin: 2px 0 4px; font-size: clamp(20px, 1.75vw, 26px); font-weight: 560; line-height: 1.2; letter-spacing: -0.028em; }
+.path span { font-size: 15px; line-height: 28px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.path p { color: var(--soft); max-width: 44ch; }
 
 .home footer { margin-top: clamp(80px, 10vw, 150px); background: var(--hero); color: var(--hero-ink); padding: 0 var(--pad) clamp(28px, 4vw, 56px); }
 .home footer h2 { border-top: 0; padding-top: 20px; }
 @media (prefers-color-scheme: dark) { .home footer { border-top: 1.5px solid; } }
-.home .email { display: inline-block; margin: clamp(48px, 9vw, 140px) 0 clamp(32px, 4vw, 60px); font-size: clamp(33px, 9.2vw, 176px); font-weight: 560; line-height: 1.1; letter-spacing: -0.06em; white-space: nowrap; }
+.home .email { display: inline-block; margin: clamp(36px, 5vw, 76px) 0 clamp(36px, 5vw, 76px); font-size: clamp(27px, 4.4vw, 68px); font-weight: 560; line-height: 1.1; letter-spacing: -0.045em; white-space: nowrap; }
 .home footer a.email:hover { text-decoration-thickness: 0.05em; text-underline-offset: 0.12em; }
 .home footer ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 20px; }
 .home footer li a { display: flex; justify-content: space-between; border-top: 1.5px solid; padding: 12px 0; font-size: 18px; font-weight: 550; }
@@ -119,12 +114,10 @@
 }
 @media (max-width: 560px) {
   .hello { grid-template-columns: minmax(0, 1fr); }
-  .wave { grid-column: 1; grid-row: 1; width: 62vw; height: min(58vw, 30svh); margin-bottom: 16px; }
+  .man { grid-column: 1; width: 80vw; height: min(62vw, 32svh); margin: 0 0 12px -8vw; }
   .name { grid-row: 2; font-size: 22.4vw; }
   .what { grid-row: 3; margin-top: 14px; }
   .home .projects { grid-template-columns: minmax(0, 1fr); }
-  .path li { grid-template-columns: minmax(0, 1fr); }
-  .years { margin-left: 0; font-size: 12px; }
   .hero dl { font-size: 14px; gap: 12px; }
   .home .rules { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .how p { right: auto; left: 0; }
